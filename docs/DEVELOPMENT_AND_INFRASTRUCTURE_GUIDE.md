@@ -204,6 +204,17 @@ firebase deploy --only firestore:rules,firestore:indexes --project craving-heave
 
 Only deploy functions/rules/indexes when the relevant code or configuration changed. A Hosting-only UI change does not require a Functions deployment. Always confirm the selected project before deployment; `firebase.json` and `.firebaserc` are configured for `craving-heaven-e2e94`.
 
+### Restore point for the 29 November 2026 first-order gift and customer details update
+
+- Before deployment, the live Hosting version was cloned to `rollback-20261129-pre-first-order` at https://craving-heaven-e2e94--rollback-20261129-pre-first-orde-no2yh6p4.web.app. The preview is temporary and follows Firebase's seven-day channel retention.
+- Restore Hosting before that preview expires with:
+
+```powershell
+firebase hosting:clone craving-heaven-e2e94:rollback-20261129-pre-first-order craving-heaven-e2e94:live --project craving-heaven-e2e94
+```
+
+- Updated only the `createOrder` and `adminGetCustomerDetails` Cloud Functions plus Hosting. No Firestore records were modified. To restore the previous Function behavior, redeploy those two exports from the Git source revision immediately before this update; previous Cloud Run revisions are retained for rollback in Google Cloud.
+
 ### Restore point for the 18 November 2026 language release
 
 - Git source commit: `9b1647d` (`Add customer language and order reward flow`); previous source commit: `945e8b5`.
@@ -329,6 +340,8 @@ These are published rates/allowances, not the project's actual bill. Costs depen
 **Cost control:** budget alerts notify but do not automatically stop usage. Review Google Cloud Billing → Reports by product and Firebase Console → Usage; set low budget alerts; restrict OTP SMS to India if the customer base is India-only; monitor sent vs verified SMS; limit log volume; periodically delete old Hosting versions/unused Artifact Registry images. Confirm actual monthly rates and taxes on the linked Billing account.
 
 ## 10. Known operational checks and unresolved items
+
+- **First-order gift and customer detail lookup (29 November 2026):** the free Classic Crunchy Burger is automatically attached to the customer's first online order with a paid menu item or combo; extras alone do not qualify. Staff order cards and printed invoices label this line `FIRST ORDER GIFT · FREE`. Admin → Customers supports direct phone lookup and shows account status, saved and historical delivery areas, points, ready rewards, earned/redeemed reward activity, upcoming rewards, and order history. Existing orders are not retroactively rewritten.
 
 - **PageSpeed mobile baseline (5 November 2026, 12:47 PM):** Lighthouse score 50, FCP 1.5 s, LCP 5.0 s, TBT 310 ms, CLS 0.54; Accessibility 96, Best Practices 96, SEO 100. The report showed no field data.
 - **Optimization work (5 November 2026):** self-hosted the existing DM Sans/Montserrat fonts, optimized the combo/logo assets, deferred Firestore/Messaging and App Check until needed, reserved homepage combo space, and added a seven-day cache for static assets. App Check remains enabled for the protected Craving Dash functions and admin game actions. No customer order, account, or loyalty APIs are exempted by this change; only game functions enforce App Check in `functions/index.js`.

@@ -118,7 +118,7 @@ function syncFirstVisitFlyerReward() {
   setText("firstVisitFlyerValue", `${formatRupees(menuItem?.price)} VALUE`);
   setText("firstVisitFlyerReward", `${welcomeItem} · FREE`);
   setText("firstVisitFlyerTitle", "Your first order gets a free burger!");
-  setText("firstVisitFlyerDescription", `Add any regular menu item to your first online order and get a ${welcomeItem} free.`);
+  setText("firstVisitFlyerDescription", window.CustomerLanguage?.template("Add any menu item or combo to your first online order and get a {item} free.", { item: welcomeItem }) || `Add any menu item or combo to your first online order and get a ${welcomeItem} free.`);
   setText("firstVisitFlyerFoot", "FIRST ONLINE ORDER · ONE GIFT PER CUSTOMER");
 }
 syncFirstVisitFlyerReward();
@@ -1034,7 +1034,7 @@ async function handlePlaceOrderClick() {
         : "Combo value does not count toward this reward’s minimum spend.")
       : "";
     const readyCards = [
-      ...(welcomeAvailableNow ? [`<article class="journey-card journey-card-ready"><span class="journey-card-status">FIRST ONLINE ORDER GIFT</span><strong>${esc(REWARDS_CONFIG.welcomeItem)} · FREE</strong><p>Add any regular menu item to your first online order. The burger appears in your cart at ₹0; combos or extras alone do not qualify.</p><button type="button" class="journey-use-button" data-screen="menu">VIEW MENU</button></article>`] : []),
+      ...(welcomeAvailableNow ? [`<article class="journey-card journey-card-ready"><span class="journey-card-status">FIRST ONLINE ORDER GIFT</span><strong>${esc(REWARDS_CONFIG.welcomeItem)} · FREE</strong><p>Add a menu item or combo to your first online order. The burger appears in your cart at ₹0; extras alone do not qualify.</p><button type="button" class="journey-use-button" data-screen="menu">VIEW MENU</button></article>`] : []),
       ...visibleAvailable.map(reward => {
         const definition = resolveCustomerRewardDefinition(reward) || reward;
         const expiry = reward.expiresAt ? (reward.expiresAt?.toDate ? reward.expiresAt.toDate() : new Date(reward.expiresAt)) : null;
@@ -2666,6 +2666,13 @@ function getOfferEligibleSubtotal() {
   }, 0);
 }
 
+function getFirstOrderRewardEligibleSubtotal() {
+  return cart.reduce((sum, item) => {
+    if (item.isFreeOffer || REWARD_EXCLUDED_NAMES.has(item.name)) return sum;
+    return sum + Number(item.price || 0) * Number(item.qty || 0);
+  }, 0);
+}
+
 function getRewardMinimumSpend(reward) {
   const regularSpend = getOfferEligibleSubtotal();
   const includeCombos = reward?.includeCombosInMinimum === true
@@ -2847,7 +2854,7 @@ function renderCart() {
   const maxRedeemablePoints = Math.min(REWARDS_CONFIG.maxRedeemPointsPerOrder, Math.max(0, Number(currentLoyaltyAccount.points || 0)), Math.floor(offerEligibleSubtotal / 10) * 100);
   if (selectedPointsToRedeem > maxRedeemablePoints) selectedPointsToRedeem = maxRedeemablePoints;
   const welcomeHasCompetingBenefit = Boolean(selectedFreeOfferId || selectedMilestoneRewardId || selectedPointsToRedeem);
-  const welcomeEligible = firstOrderWelcomeEligible() && offerEligibleSubtotal > 0;
+  const welcomeEligible = firstOrderWelcomeEligible() && getFirstOrderRewardEligibleSubtotal() > 0;
   if (!welcomeEligible) selectedWelcomeOffer = false;
   else if (welcomeHasCompetingBenefit) selectedWelcomeOffer = false;
   else selectedWelcomeOffer = true;
@@ -3080,13 +3087,13 @@ ${esc(offer.freeItem)}
   const welcomeOfferNote = !customerAuthStateResolved
     ? "Checking your sign-in…"
     : !isCustomerSignedIn()
-    ? "Sign in to check eligibility. Add a regular menu item to your first online order and the burger will be free."
+    ? "Sign in to check eligibility. Add a menu item or combo to your first online order and the burger will be free."
     : customerAccountLoadFailed
       ? `Your login is active, but account details couldn’t load. Tap RETRY; if it continues, share this check code: ${customerAccountLoadDiagnostic || "account-read-failed"}.`
     : !loyaltyAccountLoaded || !customerOnlineOrderHistoryLoaded
       ? "We’re checking your account so we can confirm this first-order gift."
       : !welcomeEligible
-        ? "Add any regular menu item to claim the gift. Combos and extras alone don’t qualify."
+        ? "Add a menu item or combo to claim the gift. Extras alone don’t qualify."
         : welcomeHasCompetingBenefit
           ? "Only one offer or reward can be used per order. Choose the free burger instead to add it."
           : `Your free ${REWARDS_CONFIG.welcomeItem} is included below at ₹0.`;
@@ -3394,7 +3401,7 @@ document.addEventListener("click", async event => {
   }
 
   if (event.target.closest("[data-select-welcome]")) {
-    if (firstOrderWelcomeEligible() && getOfferEligibleSubtotal() > 0) {
+    if (firstOrderWelcomeEligible() && getFirstOrderRewardEligibleSubtotal() > 0) {
       removeSelectedFreeOffer();
       selectedMilestoneRewardId = null;
       selectedPointsToRedeem = 0;

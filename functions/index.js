@@ -1255,10 +1255,11 @@ exports.adminGetCustomerDetails = onCall({ region: REGION }, async request => {
   catch (error) { if (error.code !== "auth/user-not-found") throw new HttpsError("unavailable", "Could not look up this customer account."); }
   const queries = [db.collection("orders").where("mobile", "==", mobile).orderBy("createdAt", "desc").limit(1000)];
   if (user) queries.unshift(db.collection("orders").where("uid", "==", user.uid).orderBy("createdAt", "desc").limit(1000));
-  const [profileSnapshot, loyaltySnapshot, blockSnapshot, ...orderSnapshots] = await Promise.all([
+  const [profileSnapshot, loyaltySnapshot, blockSnapshot, businessConfig, ...orderSnapshots] = await Promise.all([
     user ? db.collection("customerProfiles").doc(user.uid).get() : Promise.resolve(null),
     user ? db.collection("loyaltyAccounts").doc(user.uid).get() : Promise.resolve(null),
     user ? db.collection("customerBlocks").doc(user.uid).get() : Promise.resolve(null),
+    readBusinessConfig(),
     ...queries.map(query => query.get())
   ]);
   const orderMap = new Map();
@@ -1266,6 +1267,34 @@ exports.adminGetCustomerDetails = onCall({ region: REGION }, async request => {
   const orders = [...orderMap.values()].sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt));
   const profile = profileSnapshot?.exists ? profileSnapshot.data() : {};
   const loyalty = loyaltySnapshot?.exists ? loyaltySnapshot.data() : {};
+  const welcomeCompleted = loyalty.welcomeCompleted === true || orders.some(order => order.welcomeUsed === true);
+  const completedOrders = Math.max(0, Number(loyalty.completedOrders || 0));
+  const welcomeItem = String(businessConfig.rewards?.welcomeItem || "Classic Crunchy Burger");
+  const completedRewardHistory = orders.flatMap(order => {
+    const history = [];
+    const orderNumber = String(order.orderNumber || order.id);
+    const status = String(order.status || "new").toLowerCase();
+    if (["cancelled", "canceled"].includes(status)) return history;
+    if (order.welcomeUsed === true) history.push({ orderNumber, orderId: order.id, createdAt: order.createdAt, title: `${welcomeItem} · first-order gift`, type: "Used on order", status });
+    if (order.claimedReward?.title) history.push({ orderNumber, orderId: order.id, createdAt: order.createdAt, title: String(order.claimedReward.title), type: "Redeemed", status });
+    if (order.milestoneReward?.title) history.push({ orderNumber, orderId: order.id, createdAt: order.createdAt, title: String(order.milestoneReward.title), type: "Unlocked", status });
+    if (Number(order.pointsRedeemed || 0) > 0) history.push({ orderNumber, orderId: order.id, createdAt: order.createdAt, title: `${Number(order.pointsRedeemed)} Craving Points`, type: "Redeemed", status });
+    if (Number(order.pointsAwarded || 0) > 0) history.push({ orderNumber, orderId: order.id, createdAt: order.createdAt, title: `${Number(order.pointsAwarded)} Craving Points`, type: "Earned", status });
+    return history;
+  }).sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt));
+  const journey = Array.isArray(businessConfig.rewards?.journey) ? businessConfig.rewards.journey : [];
+  const cycleStart = Math.floor(completedOrders / 30) * 30;
+  const upcomingRewards = [];
+  for (let cycle = 0; cycle < 4 && upcomingRewards.length < 5; cycle += 1) {
+    for (const reward of journey.slice().sort((a, b) => Number(a.order) - Number(b.order))) {
+      const rewardOrder = Number(reward.order);
+      if (!reward.id || reward.kind === "progress" || (reward.id === "order-1-burger" && reward.item === welcomeItem)) continue;
+      const absoluteOrder = cycleStart + cycle * 30 + rewardOrder;
+      if (absoluteOrder <= completedOrders) continue;
+      upcomingRewards.push({ order: rewardOrder, title: String(reward.title || "Reward"), detail: String(reward.detail || ""), ordersAway: absoluteOrder - completedOrders });
+      if (upcomingRewards.length >= 5) break;
+    }
+  }
   const savedAddresses = Array.isArray(profile.addresses) ? profile.addresses : [];
   const savedAddressKeys = new Set(savedAddresses.map(address => [address.address, address.landmark, address.area].map(value => String(value || "").trim().toLowerCase()).join("|")));
   const orderAddresses = orders.filter(order => order.orderType !== "pickup" && String(order.address || "").trim()).map(order => ({
@@ -1289,8 +1318,12 @@ exports.adminGetCustomerDetails = onCall({ region: REGION }, async request => {
     addresses: safeFirestoreData(savedAddresses),
     orderAddresses: safeFirestoreData(orderAddresses),
     points: availableCravingPoints(loyalty),
-    completedOrders: Math.max(0, Number(loyalty.completedOrders || 0)),
+    completedOrders,
     availableRewards: safeFirestoreData(loyalty.availableRewards || []),
+    completedRewardHistory: safeFirestoreData(completedRewardHistory),
+    upcomingRewards: safeFirestoreData(upcomingRewards),
+    welcomeCompleted,
+    firstOrderGiftEligible: Boolean(user && !user.disabled && user.customClaims?.admin !== true && user.customClaims?.staff !== true && !user.customClaims?.customerDataDeleted && !welcomeCompleted && !loyalty.welcomeReservationId && !orders.some(order => order.source === "website" && !["cancelled", "canceled"].includes(String(order.status || "").toLowerCase()))),
     orders,
     historyLimited: orders.length >= 1000
   };
@@ -1884,8 +1917,9 @@ exports.createOrder = onCall({ region: REGION }, async request => {
         const reservedStatus = String(reservedOrderSnapshot.data()?.status || "").toLowerCase();
         if (!reservedOrderSnapshot.exists || ["cancelled", "canceled"].includes(reservedStatus)) activeWelcomeReservationId = "";
       }
-      if (hasOtherBenefit || account.welcomeCompleted || activeWelcomeReservationId || eligibleSubtotal <= 0) {
-        throw new HttpsError("failed-precondition", "Your first-order burger reward needs a paid regular-menu item and cannot be combined with another offer or reward.");
+      const firstOrderRewardEligibleSubtotal = eligibleSubtotal + comboPointSubtotal;
+      if (hasOtherBenefit || account.welcomeCompleted || activeWelcomeReservationId || firstOrderRewardEligibleSubtotal <= 0) {
+        throw new HttpsError("failed-precondition", "Your first-order burger reward needs a paid menu item or combo and cannot be combined with another offer or reward.");
       }
       const priorOnlineOrders = await transaction.get(db.collection("orders").where("uid", "==", uid).where("source", "==", "website"));
       const hasPriorNonCancelledOnlineOrder = priorOnlineOrders.docs.some(snapshot => !["cancelled", "canceled"].includes(String(snapshot.data()?.status || "").toLowerCase()));
