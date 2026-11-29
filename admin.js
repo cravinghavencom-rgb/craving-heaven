@@ -29,6 +29,7 @@ const call = async (name, data = {}) => {
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 const money = value => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 const dateText = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const mobileDigits = value => String(value ?? "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
 let currentUser = null, menu = {}, combos = [], rewards = [], gameConfig = { enabled: false, campaignId: "campaign-v1", stages: [] }, gameIsLive = false, gameHasUnpublishedChanges = false, customers = [], analyticsRange = "today", orderingStatus = null;
 
 function message(el, text, state = "") { el.textContent = text; el.className = `message ${state}`.trim(); }
