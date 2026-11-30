@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Staff Desk | CRAVING HEAVEN</title>
   <link rel="icon" type="image/png" href="images/logo.png">
-  <link rel="stylesheet" href="staff.css?v=20261130-walkin-fast-action-v1">
+  <link rel="stylesheet" href="staff.css?v=20261130-walkin-pos-view-v1">
 </head>
 <body>
   <header class="staff-header"><a class="brand" href="/"><img src="images/logo.png" alt=""><span>CRAVING HEAVEN<small>STAFF DESK</small></span></a><button id="logoutButton" class="quiet-button" hidden>Log out</button></header>
@@ -38,8 +38,9 @@
         <div class="section-heading"><div><p class="eyebrow">COUNTER ORDER</p><h2 id="walkinEditorTitle">New walk-in order</h2><p id="walkinEditHint" class="muted" hidden>Add items to this active walk-in order. Prices and points will be recalculated.</p><p id="walkinDraftStatus" class="walkin-draft-status" role="status" hidden>Draft saved on this device</p></div><div class="walkin-editor-actions"><button id="clearWalkinDraftButton" class="text-button" type="button" hidden>Clear draft</button><button id="cancelEditOrderButton" class="quiet-button" type="button" hidden>Cancel</button></div></div>
         <div class="order-builder-grid">
           <div class="builder-menu">
-            <div class="menu-picker-heading"><div><p class="eyebrow">STEP 1 · ADD ITEMS</p><h3>Tap + or − beside a dish</h3><p class="muted menu-picker-hint">Your order and total update as you tap.</p></div><span class="menu-count" id="menuCount"></span></div>
-            <div class="menu-filters"><label><span class="sr-only">Filter menu category</span><select id="menuCategory"></select></label><label class="menu-search"><span class="sr-only">Search menu items</span><input id="menuSearch" type="search" placeholder="Search dishes or combos"></label></div>
+            <div class="menu-picker-heading"><div><p class="eyebrow">STEP 1 · ADD ITEMS</p><h3>Choose items for this order</h3><p class="muted menu-picker-hint">Search, filter by category, then tap + to add.</p></div><span class="menu-count" id="menuCount"></span></div>
+            <div class="menu-filters"><label class="menu-search"><span class="sr-only">Search menu items</span><input id="menuSearch" type="search" placeholder="Search dishes or combos"></label><label class="sr-only"><span>Menu category</span><select id="menuCategory" aria-label="Menu category"></select></label></div>
+            <div id="menuCategoryChips" class="menu-category-chips" aria-label="Filter by menu category"></div>
             <div id="menuResults" class="menu-results" aria-live="polite"></div>
           </div>
           <aside class="current-check">
@@ -61,22 +62,23 @@
                 <li><strong>Use one benefit:</strong> use one offer, reward, or points redemption per order. Do not combine benefits.</li>
                 <li><strong>Milestone rewards:</strong> every completed order moves the customer forward. If a reward has a spend requirement, only eligible regular menu food counts; combos and extras do not. Free-item rewards expire after 7 days.</li>
                 <li><strong>Free delivery reward:</strong> redeem on a website delivery order; it cannot be applied to a walk-in order.</li>
-                <li><strong>First-order gift:</strong> the first online order gets one free Classic Crunchy Burger with any paid regular-menu item. Combos or extras alone do not qualify; ₹30 delivery applies below ₹300.</li>
+                <li><strong>First-order gift:</strong> a qualifying first online order gets one free Classic Crunchy Burger with any paid menu item or combo. Extras alone do not qualify; ₹30 delivery applies below ₹300.</li>
               </ul>
             </details>
             <div id="walkinPaymentFields" class="payment-fields"><p class="eyebrow payment-step-label">STEP 4 · PAYMENT</p><label>Payment method<select id="paymentMethod"><option>Cash</option><option>UPI</option></select></label><label>Payment status<select id="paymentStatus"><option value="paid">Paid</option><option value="pending">Pending</option></select></label></div>
             <div id="walkinDiscountRow" class="walkin-discount-row" hidden><span id="walkinDiscountLabel">Benefit</span><strong id="walkinDiscountAmount">−₹0</strong></div>
             <div id="walkinPointsEstimateRow" class="walkin-points-estimate"><div><strong>Craving Points from this order</strong><small id="walkinPointsEstimateHint">Add items to see the points the customer could earn.</small></div><strong id="walkinPointsEstimate">0 points</strong></div>
             <div class="order-total"><span id="walkinTotalLabel">Order total</span><strong id="walkinTotal">₹0</strong></div>
-            <button id="saveWalkinButton" class="primary-button full-button" disabled>Create walk-in order</button><p id="orderMessage" class="message" role="status"></p>
+            <p id="orderMessage" class="message" role="status"></p>
           </aside>
         </div>
+        <div class="walkin-action-dock"><button id="saveHoldWalkinButton" class="secondary-button" type="button" disabled>Save &amp; Hold</button><button id="saveWalkinButton" class="primary-button" type="button" disabled>Save &amp; Bill <span id="walkinDockTotal">₹0</span></button><p class="walkin-hold-note">Hold saves a draft on this device; it does not send the order to the kitchen.</p></div>
       </section>
     </section>
   </main>
   <section id="invoice" class="invoice" aria-label="Order invoice"></section>
 
   <script src="menu.js?v=20261023-remove-cheese-slice"></script>
-  <script type="module" src="staff.js?v=20261130-walkin-fast-action-v1"></script>
+  <script type="module" src="staff.js?v=20261130-walkin-pos-view-v1"></script>
 </body>
 </html>

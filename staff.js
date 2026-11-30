@@ -732,11 +732,11 @@ function getCatalogItems() {
   for (const section of Object.values(window.MENU_DATA || {})) {
     for (const item of section.items || []) {
       if (Array.isArray(item.options)) {
-        for (const option of item.options) items.push({ name: option.name, price: Number(option.price), group: section.title });
-      } else items.push({ name: item.name, price: Number(item.price), group: section.title });
+        for (const option of item.options) items.push({ name: option.name, price: Number(option.price), group: section.title, image: option.image || item.image || "" });
+      } else items.push({ name: item.name, price: Number(item.price), group: section.title, image: item.image || "" });
     }
   }
-  for (const combo of window.COMBO_MENU_DATA || []) items.push({ name: combo.name, price: Number(combo.price), group: "COMBOS" });
+  for (const combo of window.COMBO_MENU_DATA || []) items.push({ name: combo.name, price: Number(combo.price), group: "COMBOS", image: combo.image || "" });
   return items;
 }
 let catalogItems = getCatalogItems();
@@ -744,6 +744,7 @@ const menuCategory = $("menuCategory");
 function renderMenuCategories() {
   const categories = [...new Set(catalogItems.map(item => item.group))];
   menuCategory.innerHTML = `<option value="all">All categories</option>${categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}`;
+  $("menuCategoryChips").innerHTML = `<button class="menu-category-chip selected" type="button" data-category="all">All</button>${categories.map(category => `<button class="menu-category-chip" type="button" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("")}`;
 }
 function applyPublicMenu(config) {
   if (!config?.menu || !Array.isArray(config.combos)) return false;
@@ -760,8 +761,9 @@ function renderMenuResults() {
   const category = menuCategory.value;
   const filtered = catalogItems.map((item, index) => ({ ...item, index })).filter(item => (category === "all" || item.group === category) && (!query || `${item.group} ${item.name}`.toLowerCase().includes(query)));
   $("menuCount").textContent = `${filtered.length} items`;
-  $("menuResults").innerHTML = filtered.length ? filtered.map(item => `<article class="menu-result" data-menu-card="${item.index}"><span class="menu-result-copy"><small>${escapeHtml(item.group)}</small><strong>${escapeHtml(item.name)}</strong><span class="menu-result-price">${money(item.price)}</span></span><span class="menu-quick-quantity" data-menu-quantity="${item.index}" aria-label="${escapeHtml(item.name)} quantity"></span></article>`).join("") : '<p class="cart-empty">No menu items match that search.</p>';
+  $("menuResults").innerHTML = filtered.length ? filtered.map(item => `<article class="menu-result" data-menu-card="${item.index}"><div class="menu-result-photo${item.image ? "" : " image-missing"}">${item.image ? `<img src="/${escapeHtml(item.image)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('image-missing');this.remove()">` : '<span class="menu-image-placeholder" aria-hidden="true">🍔</span>'}<strong class="menu-result-price">${money(item.price)}</strong><span class="menu-quick-quantity" data-menu-quantity="${item.index}" aria-label="${escapeHtml(item.name)} quantity"></span></div><span class="menu-result-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.group)}</small></span></article>`).join("") : '<p class="cart-empty">No menu items match that search.</p>';
   syncMenuQuickQuantities();
+  $("menuCategoryChips").querySelectorAll("[data-category]").forEach(button => button.classList.toggle("selected", button.dataset.category === category));
 }
 function syncMenuQuickQuantities() {
   $("menuResults").querySelectorAll("[data-menu-quantity]").forEach(container => {
@@ -773,6 +775,12 @@ function syncMenuQuickQuantities() {
   });
 }
 menuCategory.addEventListener("change", renderMenuResults);
+$("menuCategoryChips").addEventListener("click", event => {
+  const button = event.target.closest("[data-category]");
+  if (!button) return;
+  menuCategory.value = button.dataset.category;
+  renderMenuResults();
+});
 $("menuSearch").addEventListener("input", renderMenuResults);
 $("menuResults").addEventListener("click", event => {
   const button = event.target.closest("[data-menu-qty]");
@@ -782,6 +790,7 @@ $("menuResults").addEventListener("click", event => {
   if (button.dataset.menuQty === "increase") addCatalogItem(Number(button.dataset.menuIndex));
   else changeCatalogItemQuantity(item.name, -1);
 });
+renderMenuCategories();
 renderMenuResults();
 httpsCallable(functions, "getPublicBusinessConfig")({})
   .then(result => {
@@ -1186,10 +1195,25 @@ function renderWalkinCart() {
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   $("cartItemCount").textContent = `${cart.reduce((sum, item) => sum + item.qty, 0)} items`;
   $("walkinTotal").textContent = money(total);
+  const dockTotal = $("walkinDockTotal");
+  if (dockTotal) dockTotal.textContent = money(total);
   $("saveWalkinButton").disabled = !cart.length;
+  $("saveHoldWalkinButton").disabled = !cart.length || Boolean(editingWalkinOrderId);
   syncMenuQuickQuantities();
   scheduleWalkinDraftSave();
   renderWalkinBenefits();
+}
+
+function setWalkinBillButtonLabel(label) {
+  const button = $("saveWalkinButton");
+  if (label !== "Save & Bill") {
+    button.textContent = label;
+    return;
+  }
+  const amount = document.createElement("span");
+  amount.id = "walkinDockTotal";
+  amount.textContent = money(cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0));
+  button.replaceChildren(document.createTextNode("Save & Bill "), amount);
 }
 $("walkinCart").addEventListener("click", event => {
   const target = event.target instanceof Element ? event.target : null;
@@ -1222,7 +1246,8 @@ function beginWalkinItemAddition(order) {
   $("walkinStaffGuide").hidden = true;
   $("walkinBenefits").hidden = true;
   $("walkinTotalLabel").textContent = "Items to add";
-  $("saveWalkinButton").textContent = "Add items to this order";
+  $("saveHoldWalkinButton").hidden = true;
+  setWalkinBillButtonLabel("Add items to this order");
   $("orderMessage").textContent = "";
   document.querySelectorAll("[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === "new"));
   activeTab = "new";
@@ -1243,7 +1268,8 @@ function cancelWalkinItemAddition(returnToOrders = true) {
   $("walkinPaymentFields").hidden = false;
   $("walkinStaffGuide").hidden = false;
   $("walkinTotalLabel").textContent = "Order total";
-  $("saveWalkinButton").textContent = "Create walk-in order";
+  $("saveHoldWalkinButton").hidden = false;
+  setWalkinBillButtonLabel("Save & Bill");
   $("orderMessage").textContent = "";
   $("walkinName").value = "Walk-in customer";
   mobileField.value = "";
@@ -1260,6 +1286,22 @@ function cancelWalkinItemAddition(returnToOrders = true) {
 }
 
 $("cancelEditOrderButton").addEventListener("click", () => cancelWalkinItemAddition());
+
+$("saveHoldWalkinButton").addEventListener("click", () => {
+  if (!cart.length || editingWalkinOrderId) return;
+  clearTimeout(walkinDraftTimer);
+  saveWalkinDraft();
+  activeTab = "walkin";
+  document.querySelectorAll("[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === "walkin"));
+  ordersPanel.hidden = false;
+  historyPanel.hidden = true;
+  newOrderPanel.hidden = true;
+  salesPanel.hidden = true;
+  availabilityPanel.hidden = true;
+  $("orderStatusMessage").textContent = "Walk-in draft saved on this device. Choose New walk-in order to resume it.";
+  renderOrders();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 $("saveWalkinButton").addEventListener("click", async () => {
   const button = $("saveWalkinButton");
@@ -1323,11 +1365,12 @@ $("saveWalkinButton").addEventListener("click", async () => {
     ordersPanel.hidden = false;
     newOrderPanel.hidden = true;
     renderOrders();
+    printableInvoice(created);
   } catch (error) {
     orderMessage.textContent = error.code === "functions/permission-denied" ? "Staff access is required. Refresh the page and sign in again." : error.message?.replace(/^FirebaseError:\s*/i, "") || "Could not create order. Please check the items and try again.";
     button.disabled = false;
   } finally {
-    button.textContent = editingWalkinOrderId ? "Add items to this order" : "Create walk-in order";
+    setWalkinBillButtonLabel(editingWalkinOrderId ? "Add items to this order" : "Save & Bill");
     button.disabled = !cart.length;
   }
 });
