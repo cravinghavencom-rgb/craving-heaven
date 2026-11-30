@@ -383,9 +383,13 @@ input,select { min-height:46px; font-size:15px; }
 .walkin-points-estimate>div>strong { font-size:14px; }
 .walkin-points-estimate small { font-size:12px; }
 .walkin-points-estimate>#walkinPointsEstimate { font-size:15px; }
+.staff-quick-actions { display:flex; justify-content:flex-end; margin:-5px 0 13px; }
+.new-walkin-action { min-height:46px; padding:0 22px; font-size:14px; }
 @media(max-width:700px) {
   .staff-main { width:min(100% - 24px,1240px); margin-top:18px; }
   .panel { padding:16px; }
+  .staff-quick-actions { justify-content:stretch; margin:0 0 12px; }
+  .new-walkin-action { width:100%; min-height:48px; }
   .order-card-title h3 { font-size:17px; }
   .order-meta { font-size:12px; }
   .order-item-list li>div>strong { font-size:14px; }
