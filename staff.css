@@ -284,6 +284,7 @@ input:focus,select:focus { border-color:#bd8f52; box-shadow:0 0 0 3px #bd8f521a;
 .order-item-list li>div { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere; }
 .order-item-list li>div>strong { font-size:12px; }
 .order-item-list li small { color:#83786f; font-size:10px; }
+.order-item-list li .order-combo-contents { color:#5e554e; line-height:1.5; }
 .order-item-list li>.order-line-total { flex:none; color:#34271e; white-space:nowrap; }
 .order-item-list li>.order-line-total.free { color:#2f7041; }
 .order-item-list em { display:inline-block; margin-left:4px; color:#2f7041; font-size:9px; font-style:normal; font-weight:900; }

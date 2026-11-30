@@ -750,7 +750,8 @@ function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_ME
     if (isCombo) comboPointSubtotal += lineTotal;
     else if (!extraNames.has(name)) regularPointSubtotal += lineTotal;
     if (!isCombo && name.toLowerCase() === "classic crunchy burger") burgerCount += qty;
-    pricedItems.push({ name, price, qty, isCombo, isFreeOffer: false, lineTotal });
+    const comboItems = isCombo ? (comboData.find(combo => combo.name === name)?.items || []).map(item => String(item)) : undefined;
+    pricedItems.push({ name, price, qty, isCombo, ...(comboItems?.length ? { comboItems } : {}), isFreeOffer: false, lineTotal });
   }
 
   if (freeOffer) {

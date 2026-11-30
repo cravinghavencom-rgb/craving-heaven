@@ -572,6 +572,12 @@ function orderItemPriceDetails(item) {
   return { quantity, unitPrice, lineTotal, isFree, freeLabel };
 }
 
+function orderComboContents(item) {
+  if (item?.isCombo !== true) return [];
+  if (Array.isArray(item.comboItems) && item.comboItems.length) return item.comboItems;
+  return (window.COMBO_MENU_DATA || []).find(combo => combo.name === item.name)?.items || [];
+}
+
 function renderOrders() {
   const query = ($("orderSearch")?.value || "").trim().toLowerCase();
   const scopedOrders = orders.filter(order => activeTab === "walkin" ? order.source === "walk-in" : order.source !== "walk-in");
@@ -620,7 +626,8 @@ function renderOrders() {
     const orderMode = isWalkIn ? "Walk-in" : isPickup ? "Online pickup" : "Online delivery";
     const itemRows = (order.items || []).map(item => {
       const pricing = orderItemPriceDetails(item);
-      return `<li class="order-price-line"><div><strong>${escapeHtml(item.name)}${pricing.freeLabel ? ` <em>${pricing.freeLabel}</em>` : ""}</strong><small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></div><strong class="order-line-total${pricing.isFree ? " free" : ""}">${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</strong></li>`;
+      const includedItems = orderComboContents(item);
+      return `<li class="order-price-line"><div><strong>${escapeHtml(item.name)}${pricing.freeLabel ? ` <em>${pricing.freeLabel}</em>` : ""}</strong>${includedItems.length ? `<small class="order-combo-contents">Includes: ${includedItems.map(escapeHtml).join(" · ")}</small>` : ""}<small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></div><strong class="order-line-total${pricing.isFree ? " free" : ""}">${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</strong></li>`;
     }).join("");
     const addressBlock = !isPickup && fullAddress ? `<details class="order-address"><summary><span><b>${escapeHtml(order.addressLabel || "Delivery")}</b>${order.area ? ` · ${escapeHtml(order.area)}` : ""}</span><span class="address-toggle">View full address</span></summary><p>${escapeHtml(fullAddress)}</p></details>` : isPickup ? `<div class="order-pickup"><b>Store pickup</b><span>CRAVING HEAVEN · Pathanwadi</span></div>` : "";
     return `<article class="order-card"><div class="order-card-primary"><div class="order-card-title"><h3>Order <span class="order-number">${escapeHtml(readableOrderNumber(order))}</span></h3><span class="status-badge ${order.paymentStatus === "paid" ? "paid" : ""}">${escapeHtml(order.status)} · ${escapeHtml(order.paymentStatus || "pending")}</span></div><div class="order-meta"><span>${escapeHtml(orderDate(order.createdAt))}</span><span>${orderMode}</span><span>${escapeHtml(customer)}</span>${order.paymentMethod ? `<span>${escapeHtml(order.paymentMethod)}</span>` : ""}</div></div><div class="order-card-actions"><strong>${money(order.total)}</strong>${balanceDue ? `<small class="order-balance-due">Due ${money(balanceDue)}</small>` : ""}<div>${canAddWalkinItems ? `<button class="add-order-items-button" type="button" data-add-walkin-items="${escapeHtml(order.id)}">＋ Add items</button>` : ""}${paymentControl}<button class="print-button" type="button" data-print-order="${escapeHtml(order.id)}">Print invoice</button></div></div><div class="order-lines"><p class="order-items-heading">${(order.items || []).length} ${(order.items || []).length === 1 ? "item" : "items"} · unit price and line total</p><ul class="order-item-list">${itemRows || "<li>No item details recorded.</li>"}</ul>${addressBlock}${loyaltyNote ? `<p class="loyalty-order-note">✦ ${escapeHtml(loyaltyNote)}</p>` : ""}</div>${statusControl}</article>`;
@@ -650,7 +657,8 @@ document.querySelectorAll("[data-tab]").forEach(button => button.addEventListene
 function printableInvoice(order) {
   const lines = (order.items || []).map(item => {
     const pricing = orderItemPriceDetails(item);
-    return `<tr><td>${escapeHtml(item.name)}${pricing.freeLabel ? ` <small>(${escapeHtml(pricing.freeLabel)})</small>` : ""}<br><small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></td><td>${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</td></tr>`;
+    const includedItems = orderComboContents(item);
+    return `<tr><td>${escapeHtml(item.name)}${pricing.freeLabel ? ` <small>(${escapeHtml(pricing.freeLabel)})</small>` : ""}${includedItems.length ? `<br><small>Includes: ${includedItems.map(escapeHtml).join(" · ")}</small>` : ""}<br><small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></td><td>${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</td></tr>`;
   }).join("");
   const orderId = order.id || order.orderId;
   const orderNumber = readableOrderNumber(order);
@@ -785,6 +793,7 @@ httpsCallable(functions, "getPublicBusinessConfig")({})
       });
       renderMenuResults();
       renderWalkinCart();
+      renderOrders();
     } else renderWalkinPointsEstimate();
   })
   .catch(error => console.warn("Could not load updated staff menu:", error));
