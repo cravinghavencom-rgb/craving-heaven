@@ -562,6 +562,16 @@ setInterval(() => {
   }
 }, 15000);
 
+function orderItemPriceDetails(item) {
+  const quantity = Math.max(1, Number(item?.qty) || 1);
+  const unitPrice = Math.max(0, Number(item?.price) || 0);
+  const savedLineTotal = item?.lineTotal == null ? NaN : Number(item.lineTotal);
+  const lineTotal = Number.isFinite(savedLineTotal) ? Math.max(0, savedLineTotal) : unitPrice * quantity;
+  const isFree = item?.isWelcomeReward === true || item?.isFreeOffer === true || item?.isLoyaltyReward === true;
+  const freeLabel = item?.isWelcomeReward ? "FIRST ORDER GIFT · FREE" : isFree ? "FREE" : "";
+  return { quantity, unitPrice, lineTotal, isFree, freeLabel };
+}
+
 function renderOrders() {
   const query = ($("orderSearch")?.value || "").trim().toLowerCase();
   const scopedOrders = orders.filter(order => activeTab === "walkin" ? order.source === "walk-in" : order.source !== "walk-in");
@@ -594,7 +604,6 @@ function renderOrders() {
     return;
   }
   ordersList.innerHTML = shown.map(order => {
-    const lines = (order.items || []).map(item => `${item.name} × ${item.qty}${item.isFreeOffer || item.isLoyaltyReward ? " · FREE" : ""}`).join(" · ");
     const customer = order.mobile ? `${order.customerName} · ${order.mobile}` : order.customerName;
     const fullAddress = [order.addressLabel, order.address, order.landmark ? `Near ${order.landmark}` : "", order.area].filter(Boolean).join(", ");
     const isWalkIn = order.source === "walk-in";
@@ -609,9 +618,12 @@ function renderOrders() {
     const paymentControl = canMarkPaid ? `<button class="payment-paid-button" type="button" data-mark-paid="${escapeHtml(order.id)}">Mark ₹${balanceDue.toLocaleString("en-IN")} paid</button>` : "";
     const canAddWalkinItems = isWalkIn && ["new", "preparing", "ready"].includes(String(order.status || "new").toLowerCase());
     const orderMode = isWalkIn ? "Walk-in" : isPickup ? "Online pickup" : "Online delivery";
-    const itemRows = (order.items || []).map(item => `<li><span>${escapeHtml(item.name)}${item.isWelcomeReward ? ` <em>FIRST ORDER GIFT · FREE</em>` : item.isFreeOffer || item.isLoyaltyReward ? ` <em>FREE</em>` : ""}</span><strong>× ${Number(item.qty) || 1}</strong></li>`).join("");
+    const itemRows = (order.items || []).map(item => {
+      const pricing = orderItemPriceDetails(item);
+      return `<li class="order-price-line"><div><strong>${escapeHtml(item.name)}${pricing.freeLabel ? ` <em>${pricing.freeLabel}</em>` : ""}</strong><small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></div><strong class="order-line-total${pricing.isFree ? " free" : ""}">${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</strong></li>`;
+    }).join("");
     const addressBlock = !isPickup && fullAddress ? `<details class="order-address"><summary><span><b>${escapeHtml(order.addressLabel || "Delivery")}</b>${order.area ? ` · ${escapeHtml(order.area)}` : ""}</span><span class="address-toggle">View full address</span></summary><p>${escapeHtml(fullAddress)}</p></details>` : isPickup ? `<div class="order-pickup"><b>Store pickup</b><span>CRAVING HEAVEN · Pathanwadi</span></div>` : "";
-    return `<article class="order-card"><div class="order-card-primary"><div class="order-card-title"><h3>Order <span class="order-number">${escapeHtml(readableOrderNumber(order))}</span></h3><span class="status-badge ${order.paymentStatus === "paid" ? "paid" : ""}">${escapeHtml(order.status)} · ${escapeHtml(order.paymentStatus || "pending")}</span></div><div class="order-meta"><span>${escapeHtml(orderDate(order.createdAt))}</span><span>${orderMode}</span><span>${escapeHtml(customer)}</span>${order.paymentMethod ? `<span>${escapeHtml(order.paymentMethod)}</span>` : ""}</div></div><div class="order-card-actions"><strong>${money(order.total)}</strong>${balanceDue ? `<small class="order-balance-due">Due ${money(balanceDue)}</small>` : ""}<div>${canAddWalkinItems ? `<button class="add-order-items-button" type="button" data-add-walkin-items="${escapeHtml(order.id)}">＋ Add items</button>` : ""}${paymentControl}<button class="print-button" type="button" data-print-order="${escapeHtml(order.id)}">Print invoice</button></div></div><div class="order-lines"><p class="order-items-heading">${(order.items || []).length} ${((order.items || []).length === 1) ? "item" : "items"}</p><ul class="order-item-list">${itemRows || `<li>${escapeHtml(lines)}</li>`}</ul>${addressBlock}${loyaltyNote ? `<p class="loyalty-order-note">✦ ${escapeHtml(loyaltyNote)}</p>` : ""}</div>${statusControl}</article>`;
+    return `<article class="order-card"><div class="order-card-primary"><div class="order-card-title"><h3>Order <span class="order-number">${escapeHtml(readableOrderNumber(order))}</span></h3><span class="status-badge ${order.paymentStatus === "paid" ? "paid" : ""}">${escapeHtml(order.status)} · ${escapeHtml(order.paymentStatus || "pending")}</span></div><div class="order-meta"><span>${escapeHtml(orderDate(order.createdAt))}</span><span>${orderMode}</span><span>${escapeHtml(customer)}</span>${order.paymentMethod ? `<span>${escapeHtml(order.paymentMethod)}</span>` : ""}</div></div><div class="order-card-actions"><strong>${money(order.total)}</strong>${balanceDue ? `<small class="order-balance-due">Due ${money(balanceDue)}</small>` : ""}<div>${canAddWalkinItems ? `<button class="add-order-items-button" type="button" data-add-walkin-items="${escapeHtml(order.id)}">＋ Add items</button>` : ""}${paymentControl}<button class="print-button" type="button" data-print-order="${escapeHtml(order.id)}">Print invoice</button></div></div><div class="order-lines"><p class="order-items-heading">${(order.items || []).length} ${(order.items || []).length === 1 ? "item" : "items"} · unit price and line total</p><ul class="order-item-list">${itemRows || "<li>No item details recorded.</li>"}</ul>${addressBlock}${loyaltyNote ? `<p class="loyalty-order-note">✦ ${escapeHtml(loyaltyNote)}</p>` : ""}</div>${statusControl}</article>`;
   }).join("");
 }
 $("orderSearch").addEventListener("input", renderOrders);
@@ -636,7 +648,10 @@ document.querySelectorAll("[data-tab]").forEach(button => button.addEventListene
 }));
 
 function printableInvoice(order) {
-  const lines = (order.items || []).map(item => `<tr><td>${escapeHtml(item.name)}${item.isWelcomeReward ? " <small>(FIRST ORDER GIFT · FREE)</small>" : item.isFreeOffer || item.isLoyaltyReward ? " <small>(FREE)</small>" : ""}<br><small>Qty ${Number(item.qty) || 0} × ${money(item.price)}</small></td><td>${money((Number(item.price) || 0) * (Number(item.qty) || 0))}</td></tr>`).join("");
+  const lines = (order.items || []).map(item => {
+    const pricing = orderItemPriceDetails(item);
+    return `<tr><td>${escapeHtml(item.name)}${pricing.freeLabel ? ` <small>(${escapeHtml(pricing.freeLabel)})</small>` : ""}<br><small>${money(pricing.unitPrice)} each × ${pricing.quantity}</small></td><td>${pricing.isFree ? `FREE · ${money(pricing.lineTotal)}` : money(pricing.lineTotal)}</td></tr>`;
+  }).join("");
   const orderId = order.id || order.orderId;
   const orderNumber = readableOrderNumber(order);
   const customer = order.customerName || "Walk-in customer";
