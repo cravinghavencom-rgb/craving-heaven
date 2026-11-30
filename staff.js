@@ -1358,14 +1358,14 @@ $("saveWalkinButton").addEventListener("click", async () => {
     renderWalkinBenefits();
     orderMessage.textContent = `${readableOrderNumber(created)} created.`;
     activeTab = "walkin";
-    $("orderStatusMessage").textContent = created.loyaltyLinked
+    const orderNotice = created.loyaltyLinked
       ? `${created.benefitTitle ? `${created.benefitTitle} applied. ` : ""}Customer account matched. ${created.pointsToAward} Craving Points and reward progress will be credited when this walk-in order is completed.`
       : (created.mobile ? "Order created. No verified customer account matched this number, so points and rewards are not linked." : "Order created without a customer phone number; points and rewards are not linked.");
+    $("orderStatusMessage").textContent = `${orderNotice} Use Print invoice on the order card when you need a paper bill.`;
     document.querySelectorAll("[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === "walkin"));
     ordersPanel.hidden = false;
     newOrderPanel.hidden = true;
     renderOrders();
-    printableInvoice(created);
   } catch (error) {
     orderMessage.textContent = error.code === "functions/permission-denied" ? "Staff access is required. Refresh the page and sign in again." : error.message?.replace(/^FirebaseError:\s*/i, "") || "Could not create order. Please check the items and try again.";
     button.disabled = false;
