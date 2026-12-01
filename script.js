@@ -3296,12 +3296,13 @@ ${esc(offer.freeItem)}
       const productMarkup = products.map(product => {
         const image = product.image ? `<img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" onerror="this.closest('.home-marketing-product-image').classList.add('image-missing')">` : "";
         const inCart = cartItem(product.name, product.price);
-        const comboItemList = card.id === "quick-combo" && product.type === "combo" && product.items.length
+        const isQuickComboProduct = card.id === "quick-combo" && product.type === "combo";
+        const comboItemList = isQuickComboProduct && product.items.length
           ? `<ul class="home-marketing-combo-items">${product.items.map(item => `<li>${esc(item)}</li>`).join("")}</ul>` : "";
         const actionMarkup = inCart
           ? `<div class="home-marketing-quantity" aria-label="${Number(inCart.qty)} in cart"><button type="button" data-action="minus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Remove one ${esc(product.name)}">−</button><span>${Number(inCart.qty)}</span><button type="button" data-action="plus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add one ${esc(product.name)}">+</button></div>`
           : `<button class="home-marketing-add" type="button" data-add="1" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add ${esc(product.name)} to cart">ADD</button>`;
-        return `<article class="home-marketing-product"><div class="home-marketing-product-image${product.image ? "" : " image-missing"}">${image}<span aria-hidden="true">${product.type === "combo" ? "🍱" : "🍔"}</span></div><div class="home-marketing-product-copy"><strong>${esc(product.name)}</strong><span>${money(product.price)}</span>${comboItemList}</div><div class="home-marketing-product-action">${actionMarkup}</div></article>`;
+        return `<article class="home-marketing-product${isQuickComboProduct ? " home-marketing-combo-product" : ""}"><div class="home-marketing-product-image${product.image ? "" : " image-missing"}">${image}<span aria-hidden="true">${product.type === "combo" ? "🍱" : "🍔"}</span></div><div class="home-marketing-product-copy"><strong>${esc(product.name)}</strong><span>${money(product.price)}</span></div>${comboItemList}<div class="home-marketing-product-action">${actionMarkup}</div></article>`;
       }).join("");
       return `<article class="home-marketing-card" data-card-id="${esc(card.id)}" style="--home-marketing-color:${color}${imageStyle}"><div class="home-marketing-card-topline"><span class="home-marketing-card-kicker">${cardTag}</span><i aria-hidden="true">✦</i></div><header class="home-marketing-card-heading"><span><span class="home-marketing-title-text">${esc(card.title)}</span></span></header><div class="home-marketing-products" data-count="${products.length}">${productMarkup}</div>${card.products.length > 4 ? `<button type="button" class="home-marketing-see-all" data-marketing-see-all="${seeAllType}">See all ${card.products.length} items <span aria-hidden="true">→</span></button>` : ""}</article>`;
     }).join("");
