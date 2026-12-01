@@ -3872,3 +3872,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @keyframes homeMarketingTitleShine{0%,100%{background-position:100% center;filter:drop-shadow(0 1px 2px #ffca5570);transform:scale(1)}48%{background-position:0% center;filter:drop-shadow(0 0 7px #ffd466dd);transform:scale(1.035)}}
 @media(prefers-reduced-motion:reduce){#screen-home .home-marketing-title-text{animation:none;background-position:45% center;filter:drop-shadow(0 0 3px #ffd46699);transform:none}}
 @media(max-width:600px){#screen-home .home-marketing-card{flex-basis:85%;padding:12px;border-radius:20px}#screen-home .home-marketing-card-heading{font-size:20px;margin-bottom:9px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product{grid-template-rows:188px auto auto;padding:8px;border-radius:17px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-image{height:188px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-copy{padding:9px 6px 8px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-copy strong{font-size:18px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-add{min-height:46px}}
+#screen-home .home-marketing-product-action{display:flex;align-items:center;justify-content:center;flex:0 0 78px;width:78px;min-width:78px;height:42px;min-height:42px;box-sizing:border-box}
+#screen-home .home-marketing-product-action>.home-marketing-add,#screen-home .home-marketing-product-action>.home-marketing-quantity{width:100%;min-width:0;height:100%;min-height:0;margin:0;box-sizing:border-box}
+#screen-home .home-marketing-product-action>.home-marketing-add{padding:4px 6px}
+#screen-home .home-marketing-product-action>.home-marketing-quantity{justify-content:space-between;gap:2px;padding:2px}
+#screen-home .home-marketing-product-action>.home-marketing-quantity button{width:26px;min-width:26px;height:30px;min-height:30px;padding:2px;box-sizing:border-box}
+#screen-home .home-marketing-product-action>.home-marketing-quantity span{width:18px;min-width:18px;flex:0 0 18px;font-size:12px}
+#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-action{flex-basis:100%;width:100%;min-width:0;height:50px;min-height:50px}
+#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-action>.home-marketing-quantity{padding:4px}
+#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-action>.home-marketing-quantity button{width:42px;min-width:42px;height:40px;min-height:40px}
+#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-action>.home-marketing-quantity span{width:22px;min-width:22px;flex-basis:22px;font-size:17px}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product-action{flex-basis:78px;width:78px;min-width:78px;height:48px;min-height:48px}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product-action>.home-marketing-add{min-width:0;min-height:0;padding:4px 5px}
