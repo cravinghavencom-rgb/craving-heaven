@@ -1,6 +1,6 @@
 # Craving Heaven Website — Development and Infrastructure Guide
 
-**Prepared:** 26 November 2026 — Direct reward display on order confirmation and improved Rewards page mobile text sizing
+**Prepared:** 1 December 2026 — Admin-managed home marketing cards
 **Repository:** `craving-heaven` (`main`)  
 **Firebase project configured by this checkout:** `craving-heaven-e2e94`  
 **Firebase Hosting site configured by this checkout:** `craving-heaven-e2e94`
@@ -58,6 +58,8 @@ flowchart TD
 
 **Admin flow:** `admin.html` signs in with email/password. Callable Functions verify the Firebase Auth token and custom admin claim before reading or saving business configuration, managing access, customers, test mode, rewards, or reporting.
 
+**Home marketing cards:** the home page loads four configurable collections from the public business configuration. Admins edit each title, background color or existing image path, and menu/combination products through the Marketing cards tab. `adminSaveHomeMarketingCards` validates the four fixed card slots and catalog references before saving to Firestore `restaurantSettings/homeMarketingCards`. Hidden or removed catalog products do not appear to customers. Each collection renders at most four products before its “See all” link, and add/quantity controls use the normal cart flow. Defaults are Most Loved, Trending, You Must Try, and Quick Combo.
+
 **Staff flow:** `staff.html` signs in with email/password. Callable Functions verify the staff/admin claim before staff order lookup, status updates, payment marking, and walk-in order creation.
 
 ## 3. Project structure and important files
@@ -72,11 +74,11 @@ flowchart TD
 | `rewards-config.js` | Local fallback/default reward configuration; live configuration is also fetched from Functions |
 | `craving-dash.js` | Customer game and reward interactions through callable Functions |
 | `firebase-client.js` | Firebase Web SDK initialization, App Check, Auth, Firestore, Functions, persistence, and local emulator connections |
-| `admin.html`, `admin.js` | Admin sign-in, sales and Google Ads attributed-order analytics, settings, menu/reward lineup, access, customer and test-mode management |
+| `admin.html`, `admin.js` | Admin sign-in, sales and Google Ads attributed-order analytics, settings, menu/reward lineup, home marketing cards, access, customer and test-mode management |
 | `staff.html`, `staff.js` | Staff sign-in, order queue, status actions, walk-in sales, customer lookup, and online ordering controls |
 | `team-account-setup.html`, `team-account-setup.js` | One-time team email/password account setup and account linking |
 | `firebase-messaging-sw.js` | Service worker that displays FCM background messages and handles notification clicks |
-| `functions/index.js` | Server-side authorization, order processing, validated ad click-ID storage, config management, loyalty, test mode, and admin/staff callables |
+| `functions/index.js` | Server-side authorization, order processing, validated ad click-ID storage, config management, home marketing card storage, loyalty, test mode, and admin/staff callables |
 | `functions/rewards-config.js` | Server-side defaults and validation for the reward program |
 | `functions/menu-catalog.js` | Server-side menu catalog used to validate authoritative order pricing |
 | `functions/scripts/build-menu-catalog.js` | Build step run before Functions deployment |

@@ -29,6 +29,12 @@ try {
   }
 } catch (_) { /* Ads attribution is optional when browser storage is unavailable. */ }
 const REWARDS_CONFIG = window.CRAVING_REWARDS || { journey: [], rewardById: {} };
+let HOME_MARKETING_CARDS = [
+  { id: "most-loved", title: "Most Loved", backgroundColor: "#fff0df", backgroundImage: "", items: [{ type: "menu", name: "Classic Crunchy Burger" }] },
+  { id: "trending", title: "Trending", backgroundColor: "#fce8dd", backgroundImage: "", items: [{ type: "menu", name: "Hot Korean Crunchy Burger" }] },
+  { id: "must-try", title: "You Must Try", backgroundColor: "#f5ecdc", backgroundImage: "", items: [{ type: "menu", name: "Cheesy Chicken Bowl" }] },
+  { id: "quick-combo", title: "Quick Combo", backgroundColor: "#f7e8e8", backgroundImage: "", items: [{ type: "combo", name: "Burger Box" }, { type: "combo", name: "Duo Combo" }] }
+];
 const REWARD_EXCLUDED_NAMES = new Set((MENU_DATA.extras?.items || []).map(item => item.name));
 function optimizedComboImageUrl(image) {
   return String(image || "").replace(/craving-mega-platter\.webp(?=([?#]|$))/, "craving-mega-platter-768.webp");
@@ -101,6 +107,7 @@ function applyRemoteBusinessConfig(data) {
   for (const key of Object.keys(MENU_DATA)) delete MENU_DATA[key];
   Object.assign(MENU_DATA, data.menu);
   COMBO_MENU_DATA.splice(0, COMBO_MENU_DATA.length, ...data.combos);
+  if (Array.isArray(data.marketingCards)) HOME_MARKETING_CARDS = data.marketingCards;
   Object.assign(REWARDS_CONFIG, data.rewards, { rewardById: Object.fromEntries((data.rewards.journey || []).filter(reward => reward.id).map(reward => [reward.id, reward])) });
   REWARD_EXCLUDED_NAMES.clear();
   for (const item of MENU_DATA.extras?.items || []) REWARD_EXCLUDED_NAMES.add(item.name);
@@ -3251,6 +3258,52 @@ ${esc(offer.freeItem)}
     </article>`;
   }
 
+  function resolveHomeMarketingProduct(reference) {
+    if (reference?.type === "combo") {
+      const combo = COMBO_MENU_DATA.find(item => item.name === reference.name && !item.hidden);
+      return combo ? { name: combo.name, price: Number(combo.price), image: combo.image || "", type: "combo" } : null;
+    }
+    if (reference?.type !== "menu") return null;
+    for (const section of Object.values(MENU_DATA)) {
+      if (section.hidden) continue;
+      for (const item of section.items || []) {
+        if (item.hidden) continue;
+        if (item.options?.length) {
+          const option = item.options.find(choice => choice.name === reference.name);
+          if (option) return { name: option.name, price: Number(option.price), image: item.image || "", type: "menu" };
+        } else if (item.name === reference.name) {
+          return { name: item.name, price: Number(item.price), image: item.image || "", type: "menu" };
+        }
+      }
+    }
+    return null;
+  }
+
+  function renderHomeMarketingCards() {
+    const root = document.getElementById("homeMarketingCards");
+    if (!root) return;
+    const cards = (Array.isArray(HOME_MARKETING_CARDS) ? HOME_MARKETING_CARDS : []).map(card => ({
+      ...card,
+      products: (Array.isArray(card.items) ? card.items : []).map(resolveHomeMarketingProduct).filter(Boolean)
+    })).filter(card => card.products.length);
+    root.innerHTML = cards.map(card => {
+      const products = card.products.slice(0, 4);
+      const color = /^#[0-9a-f]{6}$/i.test(card.backgroundColor || "") ? card.backgroundColor : "#fff0df";
+      const imageStyle = /^images\/[\w./-]+\.(png|jpe?g|webp)$/i.test(card.backgroundImage || "")
+        ? `;--home-marketing-image:url('${esc(card.backgroundImage)}')` : "";
+      const seeAllType = card.products.length > 4 && products.every(product => product.type === "combo") ? "combos" : "menu";
+      const productMarkup = products.map(product => {
+        const image = product.image ? `<img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" onerror="this.closest('.home-marketing-product-image').classList.add('image-missing')">` : "";
+        const inCart = cartItem(product.name, product.price);
+        return `<article class="home-marketing-product"><div class="home-marketing-product-image${product.image ? "" : " image-missing"}">${image}<span aria-hidden="true">${product.type === "combo" ? "🍱" : "🍔"}</span></div><div class="home-marketing-product-copy"><strong>${esc(product.name)}</strong><span>${money(product.price)}</span></div>${inCart
+          ? `<div class="home-marketing-quantity" aria-label="${Number(inCart.qty)} in cart"><button type="button" data-action="minus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Remove one ${esc(product.name)}">−</button><span>${Number(inCart.qty)}</span><button type="button" data-action="plus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add one ${esc(product.name)}">+</button></div>`
+          : `<button class="home-marketing-add" type="button" data-add="1" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add ${esc(product.name)} to cart">ADD</button>`}</article>`;
+      }).join("");
+      return `<article class="home-marketing-card" data-card-id="${esc(card.id)}" style="--home-marketing-color:${color}${imageStyle}"><header class="home-marketing-card-heading"><span>${esc(card.title)}</span><i aria-hidden="true">✦</i></header><div class="home-marketing-products" data-count="${products.length}">${productMarkup}</div>${card.products.length > 4 ? `<button type="button" class="home-marketing-see-all" data-marketing-see-all="${seeAllType}">See all ${card.products.length} items <span aria-hidden="true">→</span></button>` : ""}</article>`;
+    }).join("");
+    root.closest(".home-marketing-section")?.toggleAttribute("hidden", !cards.length);
+  }
+
   function render() {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart.filter(item => !item.isFreeOffer)));
@@ -3260,6 +3313,7 @@ ${esc(offer.freeItem)}
     renderMenu();
     renderComboMenu();
     renderHomeComboCard();
+    renderHomeMarketingCards();
     renderCart();
     if (activeCategory) setActiveCategory(activeCategory);
   }
@@ -3459,6 +3513,13 @@ document.addEventListener("click", async event => {
       if (cart.length) openCart();
       else setAppScreen("menu");
     }
+    return;
+  }
+
+  const marketingSeeAll = event.target.closest("[data-marketing-see-all]");
+  if (marketingSeeAll) {
+    setMenuTab(marketingSeeAll.dataset.marketingSeeAll === "combos" ? "combos" : "menu");
+    setAppScreen("menu", { syncHash: true });
     return;
   }
 

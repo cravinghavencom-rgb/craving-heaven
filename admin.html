@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Admin Desk | CRAVING HEAVEN</title>
   <link rel="icon" type="image/png" href="images/logo.png">
-  <link rel="stylesheet" href="admin.css?v=20261201-sales-downloads-v1">
+  <link rel="stylesheet" href="admin.css?v=20261201-marketing-cards-v1">
 </head>
 <body>
   <header class="admin-header">
@@ -27,7 +27,7 @@
     <section id="adminApp" hidden>
       <div class="page-heading"><div><span class="eyebrow">BUSINESS OVERVIEW</span><h1>Admin Desk</h1><p class="muted">Signed in as <strong id="adminSignedInAs"></strong></p></div><span class="secure-badge">🔒 Admin-only workspace</span></div>
       <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
-        <button class="admin-tab active" data-admin-tab="dashboard">Overview</button><button class="admin-tab" data-admin-tab="customers">Customers</button><button class="admin-tab" data-admin-tab="access">Access</button><button class="admin-tab" data-admin-tab="menu">Menu</button><button class="admin-tab" data-admin-tab="rewards">Rewards</button><button class="admin-tab" data-admin-tab="game">Game Rewards</button><button class="admin-tab" data-admin-tab="benefits">Customer benefits</button><button class="admin-tab" data-admin-tab="messages">WhatsApp</button><button class="admin-tab" data-admin-tab="notifications">Push offers</button><button class="admin-tab" data-admin-tab="google-ads">Google Ads</button>
+        <button class="admin-tab active" data-admin-tab="dashboard">Overview</button><button class="admin-tab" data-admin-tab="customers">Customers</button><button class="admin-tab" data-admin-tab="access">Access</button><button class="admin-tab" data-admin-tab="menu">Menu</button><button class="admin-tab" data-admin-tab="marketing">Marketing cards</button><button class="admin-tab" data-admin-tab="rewards">Rewards</button><button class="admin-tab" data-admin-tab="game">Game Rewards</button><button class="admin-tab" data-admin-tab="benefits">Customer benefits</button><button class="admin-tab" data-admin-tab="messages">WhatsApp</button><button class="admin-tab" data-admin-tab="notifications">Push offers</button><button class="admin-tab" data-admin-tab="google-ads">Google Ads</button>
       </nav>
 
       <section class="admin-section" data-admin-section="dashboard">
@@ -96,6 +96,12 @@
         <div id="comboEditor" class="combo-editor"></div>
       </section>
 
+      <section class="admin-section" data-admin-section="marketing" hidden>
+        <div class="section-heading"><div><span class="eyebrow">HOME PAGE COLLECTIONS</span><h2>Marketing cards</h2><p class="muted">Choose a title, background, and products for each home-page card. Customers can add products straight to their cart. Only visible menu products and combos appear.</p></div><button id="saveMarketingCards" class="button button-primary" type="button">Save marketing cards</button></div>
+        <div class="card marketing-rules-note"><strong>How cards appear</strong><p>Each card displays up to four products. “See all” appears only when that card has more than four visible products. Product pictures and names resize to fit each card. Background images use website image paths such as <code>images/banners/favourites.webp</code>; leave the path empty to use the selected color.</p></div>
+        <p id="marketingMessage" class="message" role="status"></p><div id="marketingEditor" class="marketing-editor"></div>
+      </section>
+
       <section class="admin-section" data-admin-section="rewards" hidden>
         <div class="section-heading"><div><span class="eyebrow">ROYAL REWARDS</span><h2>Reward on order</h2><p class="muted">Choose what customers earn after each completed order. Free items, Buy &amp; Get offers, discounts and delivery unlock for a later order; Craving Points are credited directly.</p></div><button id="saveRewards" class="button button-primary" type="button">Save reward lineup</button></div>
         <div class="card reward-rules-note"><strong>How it works</strong><p>Order 1 reward unlocks after the first order is completed and can be used on the next order. Only one reward or offer can be used per order. For each reward, choose whether combo value counts toward its minimum spend. Extras and delivery are excluded; discounts and points still follow their own eligible-item rules.</p></div>
@@ -138,6 +144,6 @@
     </section>
     <dialog id="adminGameTestDialog" class="admin-game-test-dialog" aria-label="Craving Run admin test"><div class="admin-game-test-heading"><strong>ADMIN GAME TEST</strong><button id="closeAdminGameTest" type="button" class="button button-quiet">Close test</button></div><iframe id="adminGameTestFrame" title="Craving Run level test"></iframe></dialog>
   </main>
-  <script type="module" src="admin.js?v=20261201-sales-downloads-v1"></script>
+  <script type="module" src="admin.js?v=20261201-marketing-cards-v1"></script>
 </body>
 </html>

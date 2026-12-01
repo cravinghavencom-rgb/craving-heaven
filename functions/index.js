@@ -435,6 +435,13 @@ exports.adminUpdateRestaurantSettings = onCall({ region: REGION }, async request
 const MENU_CONFIG_REF = () => db.collection("restaurantSettings").doc("menuCatalog");
 const REWARDS_CONFIG_REF = () => db.collection("restaurantSettings").doc("rewardsConfig");
 const CRAVING_DASH_CONFIG_REF = () => db.collection("restaurantSettings").doc("cravingDash");
+const HOME_MARKETING_CARDS_REF = () => db.collection("restaurantSettings").doc("homeMarketingCards");
+const DEFAULT_HOME_MARKETING_CARDS = [
+  { id: "most-loved", title: "Most Loved", backgroundColor: "#fff0df", backgroundImage: "", items: [{ type: "menu", name: "Classic Crunchy Burger" }] },
+  { id: "trending", title: "Trending", backgroundColor: "#fce8dd", backgroundImage: "", items: [{ type: "menu", name: "Hot Korean Crunchy Burger" }] },
+  { id: "must-try", title: "You Must Try", backgroundColor: "#f5ecdc", backgroundImage: "", items: [{ type: "menu", name: "Cheesy Chicken Bowl" }] },
+  { id: "quick-combo", title: "Quick Combo", backgroundColor: "#f7e8e8", backgroundImage: "", items: [{ type: "combo", name: "Burger Box" }, { type: "combo", name: "Duo Combo" }] }
+];
 
 function removeDiscontinuedMenuItems(menu) {
   const clean = {};
@@ -453,7 +460,7 @@ function removeDiscontinuedMenuItems(menu) {
 }
 
 async function readBusinessConfig() {
-  const [menuSnapshot, rewardsSnapshot, gameSnapshot] = await Promise.all([MENU_CONFIG_REF().get(), REWARDS_CONFIG_REF().get(), CRAVING_DASH_CONFIG_REF().get()]);
+  const [menuSnapshot, rewardsSnapshot, gameSnapshot, marketingSnapshot] = await Promise.all([MENU_CONFIG_REF().get(), REWARDS_CONFIG_REF().get(), CRAVING_DASH_CONFIG_REF().get(), HOME_MARKETING_CARDS_REF().get()]);
   const menu = menuSnapshot.exists && menuSnapshot.data()?.menu && typeof menuSnapshot.data().menu === "object"
     ? menuSnapshot.data().menu : MENU_DATA;
   const combos = menuSnapshot.exists && Array.isArray(menuSnapshot.data()?.combos)
@@ -477,7 +484,9 @@ async function readBusinessConfig() {
   const cravingDash = { ...savedCravingDash, enabled: savedCravingDash.published === true && savedCravingDash.enabled === true };
   const cravingDashDraft = gameSnapshot.exists && gameSnapshot.data()?.cravingDashDraft && typeof gameSnapshot.data().cravingDashDraft === "object"
     ? gameSnapshot.data().cravingDashDraft : { ...cravingDash, enabled: false };
-  return { menu: removeDiscontinuedMenuItems(menu), combos: combosWithImages, rewards, cravingDash, cravingDashDraft, cravingDashHasUnpublishedChanges: gameSnapshot.data()?.cravingDashHasUnpublishedChanges === true };
+  const marketingCards = marketingSnapshot.exists && Array.isArray(marketingSnapshot.data()?.cards)
+    ? marketingSnapshot.data().cards : DEFAULT_HOME_MARKETING_CARDS;
+  return { menu: removeDiscontinuedMenuItems(menu), combos: combosWithImages, rewards, cravingDash, cravingDashDraft, cravingDashHasUnpublishedChanges: gameSnapshot.data()?.cravingDashHasUnpublishedChanges === true, marketingCards };
 }
 
 function buildPriceByName(menuData, combos) {
@@ -509,7 +518,40 @@ function publicBusinessConfig(config) {
       id: String(item.id), title: String(item.title), level: Number(item.level), everyLevels: Number(item.everyLevels || 0), minScore: Number(item.minScore || 0), reward: publicReward(item.reward)
     }))
   };
-  return { menu: config.menu, combos: config.combos, rewards, cravingDash };
+  return { menu: config.menu, combos: config.combos, rewards, cravingDash, marketingCards: config.marketingCards };
+}
+
+function validateHomeMarketingCards(cards, menu, combos) {
+  if (!Array.isArray(cards) || cards.length !== DEFAULT_HOME_MARKETING_CARDS.length) {
+    throw new HttpsError("invalid-argument", "Configure all four home marketing cards.");
+  }
+  const validMenuNames = new Set([...buildPriceByName(menu, []).keys()].map(name => name.toLowerCase()));
+  const validComboNames = new Set(combos.map(combo => combo.name.toLowerCase()));
+  return cards.map((card, index) => {
+    const expected = DEFAULT_HOME_MARKETING_CARDS[index];
+    const id = String(card?.id || "");
+    const title = String(card?.title || "").trim();
+    const backgroundColor = String(card?.backgroundColor || "").trim();
+    const backgroundImage = String(card?.backgroundImage || "").trim();
+    const items = Array.isArray(card?.items) ? card.items : [];
+    if (id !== expected.id || title.length < 2 || title.length > 50 || !/^#[0-9a-f]{6}$/i.test(backgroundColor)) {
+      throw new HttpsError("invalid-argument", `Enter a title and valid background color for the ${expected.title} card.`);
+    }
+    if (backgroundImage && (!backgroundImage.startsWith("images/") || backgroundImage.includes("..") || !/^images\/[\w./-]+\.(png|jpe?g|webp)$/i.test(backgroundImage))) {
+      throw new HttpsError("invalid-argument", `Use a website image path under images/ for the ${title} card, or leave it blank.`);
+    }
+    if (items.length > 30) throw new HttpsError("invalid-argument", `${title} can contain up to 30 products.`);
+    const seen = new Set();
+    const cleanItems = items.map(item => {
+      const type = String(item?.type || "");
+      const name = String(item?.name || "").trim();
+      const exists = type === "menu" ? validMenuNames.has(name.toLowerCase()) : type === "combo" ? validComboNames.has(name.toLowerCase()) : false;
+      if (!exists || seen.has(`${type}:${name.toLowerCase()}`)) throw new HttpsError("invalid-argument", `Choose valid, non-duplicate menu items for the ${title} card.`);
+      seen.add(`${type}:${name.toLowerCase()}`);
+      return { type, name };
+    });
+    return { id, title, backgroundColor, backgroundImage, items: cleanItems };
+  });
 }
 
 function safeFirestoreData(value) {
@@ -785,6 +827,14 @@ exports.adminGetBusinessConfig = onCall({ region: REGION }, async request => {
   await requireAdmin(request);
   const config = await readBusinessConfig();
   return { ...publicBusinessConfig(config), cravingDash: config.cravingDashDraft, cravingDashLive: config.cravingDash.enabled === true, cravingDashHasUnpublishedChanges: config.cravingDashHasUnpublishedChanges };
+});
+
+exports.adminSaveHomeMarketingCards = onCall({ region: REGION }, async request => {
+  const adminUid = await requireAdmin(request);
+  const config = await readBusinessConfig();
+  const cards = validateHomeMarketingCards(request.data?.cards, config.menu, config.combos);
+  await HOME_MARKETING_CARDS_REF().set({ cards, updatedBy: adminUid, updatedAt: FieldValue.serverTimestamp() });
+  return { saved: true, cards: cards.length, products: cards.reduce((sum, card) => sum + card.items.length, 0) };
 });
 
 exports.adminSaveMenuCatalog = onCall({ region: REGION }, async request => {

@@ -30,7 +30,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&"
 const money = value => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 const dateText = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const mobileDigits = value => String(value ?? "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
-let currentUser = null, menu = {}, combos = [], rewards = [], gameConfig = { enabled: false, campaignId: "campaign-v1", stages: [] }, gameIsLive = false, gameHasUnpublishedChanges = false, customers = [], analyticsRange = "today", orderingStatus = null;
+let currentUser = null, menu = {}, combos = [], rewards = [], homeMarketingCards = [], gameConfig = { enabled: false, campaignId: "campaign-v1", stages: [] }, gameIsLive = false, gameHasUnpublishedChanges = false, customers = [], analyticsRange = "today", orderingStatus = null;
 
 function message(el, text, state = "") { el.textContent = text; el.className = `message ${state}`.trim(); }
 function resetRecaptcha() { if (verifier) verifier.clear(); verifier = null; $("adminRecaptcha").replaceChildren(); }
@@ -341,13 +341,61 @@ $("adminTransferForm").addEventListener("submit", async event => {
 
 async function loadBusinessConfig() {
   try {
-    const config = await call("adminGetBusinessConfig"); menu = config.menu || {}; combos = config.combos || []; rewards = config.rewards?.journey || [];
+    const config = await call("adminGetBusinessConfig"); menu = config.menu || {}; combos = config.combos || []; rewards = config.rewards?.journey || []; homeMarketingCards = config.marketingCards || [];
     gameConfig = config.cravingDashDraft || config.cravingDash || { enabled: false, campaignId: "campaign-v1", roundTargetScore: 50, defaultReward: null, checkpoints: [] };
     gameIsLive = config.cravingDashLive === true;
     gameHasUnpublishedChanges = config.cravingDashHasUnpublishedChanges === true;
-    renderMenuEditor(); renderRewardEditor(); renderBenefitRewardOptions(); renderGameEditor();
+    renderMenuEditor(); renderMarketingEditor(); renderRewardEditor(); renderBenefitRewardOptions(); renderGameEditor();
   } catch (error) { message($("menuMessage"), friendlyError(error), "error"); message($("rewardsMessage"), friendlyError(error), "error"); message($("gameConfigMessage"), friendlyError(error), "error"); }
 }
+
+function marketingChoices() {
+  const menuItems = Object.entries(menu).flatMap(([categoryId, section]) => (section.items || []).flatMap(item => {
+    const hidden = section.hidden === true || item.hidden === true;
+    const options = item.options?.length ? item.options.map(option => ({ name: option.name, hidden, categoryId })) : [{ name: item.name, hidden, categoryId }];
+    return options.map(choice => ({ ...choice, type: "menu" }));
+  }));
+  return [...menuItems, ...combos.map(combo => ({ name: combo.name, type: "combo", hidden: combo.hidden === true }))];
+}
+function renderMarketingEditor() {
+  const editor = $("marketingEditor");
+  if (!editor) return;
+  const choices = marketingChoices();
+  editor.innerHTML = homeMarketingCards.map(card => {
+    const options = choices.map(choice => {
+      const value = `${choice.type}::${choice.name}`;
+      return `<option value="${escapeHtml(value)}">${choice.type === "combo" ? "COMBO" : "MENU"} · ${escapeHtml(choice.name)}${choice.hidden ? " · HIDDEN FROM CUSTOMERS" : ""}</option>`;
+    }).join("");
+    const items = (card.items || []).map((item, index) => `<li class="marketing-item-chip" data-marketing-item data-type="${escapeHtml(item.type)}" data-name="${escapeHtml(item.name)}"><span>${item.type === "combo" ? "COMBO" : "MENU"} · ${escapeHtml(item.name)}</span><button type="button" data-remove-marketing-item="${index}" aria-label="Remove ${escapeHtml(item.name)}">×</button></li>`).join("");
+    return `<article class="card marketing-editor-card" data-marketing-card="${escapeHtml(card.id)}"><header><div><span class="eyebrow">HOME CARD</span><h3>${escapeHtml(card.title)}</h3></div><span class="role-pill">${(card.items || []).length} products</span></header><div class="marketing-card-fields"><label>Card title<input class="marketing-card-title" maxlength="50" value="${escapeHtml(card.title)}" required></label><label>Background color<input class="marketing-card-color" type="color" value="${escapeHtml(card.backgroundColor || "#fff0df")}"></label><label class="marketing-card-image-field">Background image path<input class="marketing-card-image" maxlength="180" value="${escapeHtml(card.backgroundImage || "")}" placeholder="Optional: images/banners/favourites.webp"></label></div><div class="marketing-products-editor"><label>Add a product<select class="marketing-card-choice"><option value="">Choose a menu item or combo</option>${options}</select></label><button class="button button-quiet" type="button" data-add-marketing-item>Add product</button></div><ul class="marketing-item-list">${items || '<li class="empty-cell">No products selected yet.</li>'}</ul><p class="footnote">Shows up to four visible products. The “See all” link appears only if more than four are configured.</p></article>`;
+  }).join("");
+  editor.querySelectorAll("[data-add-marketing-item]").forEach(button => button.addEventListener("click", () => {
+    const row = button.closest("[data-marketing-card]"), select = row.querySelector(".marketing-card-choice"), [type, ...nameParts] = select.value.split("::"), name = nameParts.join("::");
+    if (!type || !name) return message($("marketingMessage"), "Choose a menu item or combo first.", "error");
+    const card = homeMarketingCards.find(item => item.id === row.dataset.marketingCard);
+    if (card.items.some(item => item.type === type && item.name === name)) return message($("marketingMessage"), "That product is already on this card.", "error");
+    card.items.push({ type, name }); renderMarketingEditor(); message($("marketingMessage"), `${name} added. Save the marketing cards to publish it.`, "success");
+  }));
+  editor.querySelectorAll("[data-remove-marketing-item]").forEach(button => button.addEventListener("click", () => {
+    const row = button.closest("[data-marketing-card]"), card = homeMarketingCards.find(item => item.id === row.dataset.marketingCard);
+    card.items.splice(Number(button.dataset.removeMarketingItem), 1); renderMarketingEditor(); message($("marketingMessage"), "Product removed locally. Save the marketing cards to publish the change.", "success");
+  }));
+}
+$("saveMarketingCards").addEventListener("click", async event => {
+  const button = event.currentTarget; button.disabled = true;
+  try {
+    const cards = [...$("marketingEditor").querySelectorAll("[data-marketing-card]")].map(row => ({
+      ...homeMarketingCards.find(card => card.id === row.dataset.marketingCard),
+      title: row.querySelector(".marketing-card-title").value.trim(),
+      backgroundColor: row.querySelector(".marketing-card-color").value,
+      backgroundImage: row.querySelector(".marketing-card-image").value.trim(),
+      items: [...row.querySelectorAll("[data-marketing-item]")].map(item => ({ type: item.dataset.type, name: item.dataset.name }))
+    }));
+    const result = await call("adminSaveHomeMarketingCards", { cards }); homeMarketingCards = cards; renderMarketingEditor();
+    message($("marketingMessage"), `Saved to Firebase · ${result.cards} cards, ${result.products} products.`, "success");
+  } catch (error) { message($("marketingMessage"), friendlyError(error), "error"); }
+  finally { button.disabled = false; }
+});
 
 function gameFoodOptions(selected) {
  const names=[...new Set(Object.entries(menu).flatMap(([k,s])=>/extra|dip/i.test(k+s.title)?[]:(s.items||[]).flatMap(i=>i.options?.length?i.options.map(o=>o.name):[i.name])).concat((combos||[]).map(c=>c.name)))];
