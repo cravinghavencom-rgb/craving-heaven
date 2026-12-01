@@ -3897,10 +3897,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Compact mobile first-fold cards: keep one complete feature card visible with the store hours. */
 @media(max-width:600px){
-  #storeHoursBanner.opening-hours{width:calc(100% - 22px);margin-top:5px;margin-bottom:5px;padding:7px 10px;gap:4px;border-radius:13px}
-  #storeHoursBanner .store-hours-status-row{gap:6px}
-  #storeHoursBanner .store-hours-time-row{gap:5px;font-size:7.5px;line-height:1.15}
+  #storeHoursBanner.opening-hours{display:flex;width:calc(100% - 22px);margin-top:5px;margin-bottom:5px;padding:7px 10px;gap:11px;border-radius:13px;white-space:nowrap}
+  #storeHoursBanner .store-hours-status-row{flex:0 0 auto;flex-wrap:nowrap;gap:6px}
+  #storeHoursBanner .store-hours-status-row:after{content:"";height:14px;margin-left:4px;border-right:1px solid #e7d6c6}
+  #storeHoursBanner .store-hours-next{display:none!important}
+  #storeHoursBanner .store-hours-time-row{flex:0 0 auto;justify-content:center;gap:5px;font-size:7.5px;line-height:1.15;letter-spacing:.04em}
   #storeHoursBanner .store-hours-time-row>span:first-child{font-size:13px}
+  #storeHoursBanner .store-hours-time-row>span:nth-child(2){display:none}
   #storeHoursBanner .store-hours-time-row strong{font-size:10px}
   #screen-home>.home-marketing-section{width:calc(100% - 22px);margin:7px auto 10px}
   #screen-home .home-marketing-section .home-secondary-heading{margin:0 3px 8px}
@@ -3927,8 +3930,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-product-image{width:48px;height:48px;border-radius:11px}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-copy>strong{font-size:14px;line-height:1.12}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-copy>span{font-size:13px}
-  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items{gap:1px;padding:3px 6px;border:1px solid #f1e5d3;border-radius:9px;background:#fbf6ed;font-size:10.5px;line-height:1.15;align-self:center}
-  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items li{grid-template-columns:8px minmax(0,1fr);gap:2px}
+  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items{display:flex;flex-direction:column;gap:0;padding:3px 7px;border:1px solid #f1e5d3;border-radius:10px;background:linear-gradient(180deg,#fffaf2,#f7efe3);font-size:10.5px;line-height:1.16;align-self:center}
+  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items li{grid-template-columns:8px minmax(0,1fr);gap:5px;padding:2px 0;color:#604a3d}
+  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-items li+li{padding-top:3px;border-top:1px solid #efe4d5}
+  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-items li:before{align-self:center;width:5px;height:5px;border-radius:50%;background:#ad7b32;content:""}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-product-action{height:30px;min-height:30px}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-action>.home-marketing-add{min-height:30px;border-radius:9px;font-size:10px}
 }
