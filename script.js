@@ -3296,9 +3296,9 @@ ${esc(offer.freeItem)}
       const productMarkup = products.map(product => {
         const image = product.image ? `<img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" onerror="this.closest('.home-marketing-product-image').classList.add('image-missing')">` : "";
         const inCart = cartItem(product.name, product.price);
-        const comboIncludes = card.id === "quick-combo" && product.type === "combo" && product.items.length
-          ? `<span class="home-marketing-includes"><b>Includes</b> ${esc(product.items.join(" · "))}</span>` : "";
-        return `<article class="home-marketing-product"><div class="home-marketing-product-image${product.image ? "" : " image-missing"}">${image}<span aria-hidden="true">${product.type === "combo" ? "🍱" : "🍔"}</span></div><div class="home-marketing-product-copy"><strong>${esc(product.name)}</strong><span>${money(product.price)}</span>${comboIncludes}</div>${inCart
+        const comboItemList = card.id === "quick-combo" && product.type === "combo" && product.items.length
+          ? `<ul class="home-marketing-combo-items">${product.items.map(item => `<li>${esc(item)}</li>`).join("")}</ul>` : "";
+        return `<article class="home-marketing-product"><div class="home-marketing-product-image${product.image ? "" : " image-missing"}">${image}<span aria-hidden="true">${product.type === "combo" ? "🍱" : "🍔"}</span></div><div class="home-marketing-product-copy"><strong>${esc(product.name)}</strong><span>${money(product.price)}</span>${comboItemList}</div>${inCart
           ? `<div class="home-marketing-quantity" aria-label="${Number(inCart.qty)} in cart"><button type="button" data-action="minus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Remove one ${esc(product.name)}">−</button><span>${Number(inCart.qty)}</span><button type="button" data-action="plus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add one ${esc(product.name)}">+</button></div>`
           : `<button class="home-marketing-add" type="button" data-add="1" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add ${esc(product.name)} to cart">ADD</button>`}</article>`;
       }).join("");
