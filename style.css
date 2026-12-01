@@ -3908,7 +3908,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #screen-home .home-marketing-section .home-secondary-heading h2{margin:5px 0 3px;font-size:22px;line-height:1.05}
   #screen-home .home-marketing-section .home-secondary-heading p{font-size:11px;line-height:1.28}
   #screen-home .home-marketing-grid{gap:9px;padding:2px 2px 7px}
-  #screen-home .home-marketing-card{flex-basis:84%;height:clamp(316px,42svh,350px);min-height:316px;padding:10px;border-radius:18px}
+  #screen-home .home-marketing-card{flex-basis:84%;height:clamp(316px,43svh,356px);min-height:316px;padding:10px;border-radius:18px}
   #screen-home .home-marketing-card-topline{margin:0 0 4px}
   #screen-home .home-marketing-card-kicker{min-height:21px;padding:4px 8px;font-size:7.5px;letter-spacing:.1em}
   #screen-home .home-marketing-card-topline>i{width:24px;height:24px;font-size:12px}
@@ -3927,7 +3927,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-product-image{width:48px;height:48px;border-radius:11px}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-copy>strong{font-size:14px;line-height:1.12}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-copy>span{font-size:13px}
-  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items{gap:1px;font-size:9.5px;line-height:1.15;align-self:center}
+  #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items{gap:1px;padding:3px 6px;border:1px solid #f1e5d3;border-radius:9px;background:#fbf6ed;font-size:10.5px;line-height:1.15;align-self:center}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-combo-items li{grid-template-columns:8px minmax(0,1fr);gap:2px}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-combo-product>.home-marketing-product-action{height:30px;min-height:30px}
   #screen-home .home-marketing-card[data-card-id="quick-combo"] .home-marketing-products[data-count="2"] .home-marketing-product-action>.home-marketing-add{min-height:30px;border-radius:9px;font-size:10px}
