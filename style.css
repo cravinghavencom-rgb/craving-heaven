@@ -3858,4 +3858,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #screen-home .home-marketing-products[data-count="2"]{margin-top:0}
 #screen-home .home-marketing-products[data-count="1"] .home-marketing-product-image img{position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain;object-position:center;transform:scale(1.22);transform-origin:50% 50%}
 #screen-home .home-marketing-card[data-card-id="must-try"] .home-marketing-products[data-count="1"] .home-marketing-product-image img{transform:scale(1.38) translateY(-6%)}
+#screen-home .home-marketing-card{align-self:stretch}
+#screen-home .home-marketing-products[data-count="2"]{flex:1;grid-auto-rows:minmax(0,1fr);margin-top:0}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product{grid-template-columns:82px minmax(0,1fr) auto;align-items:center;gap:11px;min-height:0;padding:11px}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product-image{width:82px;height:82px;border-radius:14px}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product-copy strong{font-size:16px;line-height:1.2}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-product-copy>span{font-size:16px}
+#screen-home .home-marketing-products[data-count="2"] .home-marketing-add{min-width:58px;min-height:48px;font-size:12px}
 @media(max-width:600px){#screen-home .home-marketing-card{flex-basis:85%;padding:12px;border-radius:20px}#screen-home .home-marketing-card-heading{font-size:20px;margin-bottom:9px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product{grid-template-rows:188px auto auto;padding:8px;border-radius:17px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-image{height:188px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-copy{padding:9px 6px 8px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-product-copy strong{font-size:18px}#screen-home .home-marketing-products[data-count="1"] .home-marketing-add{min-height:46px}}
