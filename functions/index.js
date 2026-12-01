@@ -704,7 +704,7 @@ function rewardCanBeUsedForOrder(ticket, context) {
   return true;
 }
 
-function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_MENU_DATA, allowHidden = false) {
+function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_MENU_DATA) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 50) {
     throw new HttpsError("invalid-argument", "Your cart is empty or has too many different items.");
   }
@@ -720,15 +720,13 @@ function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_ME
   const extraNames = new Set((menuData.extras?.items || []).map(item => item.name));
   const comboNames = new Set(comboData.map(combo => combo.name));
   const hiddenNames = new Set();
-  if (!allowHidden) {
-    for (const section of Object.values(menuData || {})) {
-      for (const item of Array.isArray(section?.items) ? section.items : []) {
-        if (!section.hidden && !item.hidden) continue;
-        for (const option of Array.isArray(item.options) ? item.options : [item]) hiddenNames.add(option.name);
-      }
+  for (const section of Object.values(menuData || {})) {
+    for (const item of Array.isArray(section?.items) ? section.items : []) {
+      if (!section.hidden && !item.hidden) continue;
+      for (const option of Array.isArray(item.options) ? item.options : [item]) hiddenNames.add(option.name);
     }
-    for (const combo of comboData || []) if (combo.hidden) hiddenNames.add(combo.name);
   }
+  for (const combo of comboData || []) if (combo.hidden) hiddenNames.add(combo.name);
 
   for (const line of items) {
     const name = typeof line?.name === "string" ? line.name.trim() : "";
@@ -752,7 +750,7 @@ function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_ME
     }
 
     const price = priceByName.get(name);
-    if (hiddenNames.has(name)) throw new HttpsError("failed-precondition", `“${name}” is no longer available on the customer menu. Remove it from your cart.`);
+    if (hiddenNames.has(name)) throw new HttpsError("failed-precondition", `“${name}” is hidden from ordering and cannot be added to an order.`);
     if (!Number.isSafeInteger(price) || price <= 0) {
       throw new HttpsError("invalid-argument", `The menu item “${name}” is not available.`);
     }
@@ -2257,8 +2255,7 @@ exports.staffAddItemsToWalkInOrder = onCall({ region: REGION }, async request =>
   const additions = validateAndPriceItems(
     Array.isArray(request.data?.items) ? request.data.items.map(item => ({ name: item?.name, qty: item?.qty })) : [],
     config.menu,
-    config.combos,
-    true
+    config.combos
   );
   const orderRef = db.collection("orders").doc(orderId);
   const requestRef = db.collection("orderRequests").doc(`staff_add_${staffUid}_${requestId}`);
@@ -2339,7 +2336,7 @@ exports.createWalkInOrder = onCall({ region: REGION }, async request => {
   const businessConfig = await readBusinessConfig();
   const rewardConfig = businessConfig.rewards;
   const priceByName = buildPriceByName(businessConfig.menu, businessConfig.combos);
-  const { pricedItems, subtotal, eligibleSubtotal, regularPointSubtotal, comboPointSubtotal } = validateAndPriceItems(data.items, businessConfig.menu, businessConfig.combos, true);
+  const { pricedItems, subtotal, eligibleSubtotal, regularPointSubtotal, comboPointSubtotal } = validateAndPriceItems(data.items, businessConfig.menu, businessConfig.combos);
   let customerUid = null;
   if (mobile) {
     try {

@@ -732,19 +732,20 @@ function getCatalogItems() {
   for (const section of Object.values(window.MENU_DATA || {})) {
     for (const item of section.items || []) {
       if (Array.isArray(item.options)) {
-        for (const option of item.options) items.push({ name: option.name, price: Number(option.price), group: section.title, image: option.image || item.image || "" });
-      } else items.push({ name: item.name, price: Number(item.price), group: section.title, image: item.image || "" });
+        for (const option of item.options) items.push({ name: option.name, price: Number(option.price), group: section.title, categoryLocked: section.hidden === true, locked: section.hidden === true || item.hidden === true, image: option.image || item.image || "" });
+      } else items.push({ name: item.name, price: Number(item.price), group: section.title, categoryLocked: section.hidden === true, locked: section.hidden === true || item.hidden === true, image: item.image || "" });
     }
   }
-  for (const combo of window.COMBO_MENU_DATA || []) items.push({ name: combo.name, price: Number(combo.price), group: "COMBOS", image: combo.image || "" });
+  for (const combo of window.COMBO_MENU_DATA || []) items.push({ name: combo.name, price: Number(combo.price), group: "COMBOS", categoryLocked: false, locked: combo.hidden === true, image: combo.image || "" });
   return items;
 }
 let catalogItems = getCatalogItems();
 const menuCategory = $("menuCategory");
 function renderMenuCategories() {
   const categories = [...new Set(catalogItems.map(item => item.group))];
-  menuCategory.innerHTML = `<option value="all">All categories</option>${categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}`;
-  $("menuCategoryChips").innerHTML = `<button class="menu-category-chip selected" type="button" data-category="all">All</button>${categories.map(category => `<button class="menu-category-chip" type="button" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("")}`;
+  const lockedCategory = category => catalogItems.filter(item => item.group === category).every(item => item.locked);
+  menuCategory.innerHTML = `<option value="all">All categories</option>${categories.map(category => `<option value="${escapeHtml(category)}">${lockedCategory(category) ? "🔒 " : ""}${escapeHtml(category)}${lockedCategory(category) ? " · LOCKED" : ""}</option>`).join("")}`;
+  $("menuCategoryChips").innerHTML = `<button class="menu-category-chip selected" type="button" data-category="all">All</button>${categories.map(category => `<button class="menu-category-chip ${lockedCategory(category) ? "is-locked" : ""}" type="button" data-category="${escapeHtml(category)}">${lockedCategory(category) ? "🔒 " : ""}${escapeHtml(category)}${lockedCategory(category) ? " · LOCKED" : ""}</button>`).join("")}`;
 }
 function applyPublicMenu(config) {
   if (!config?.menu || !Array.isArray(config.combos)) return false;
@@ -760,8 +761,9 @@ function renderMenuResults() {
   const query = $("menuSearch").value.trim().toLowerCase();
   const category = menuCategory.value;
   const filtered = catalogItems.map((item, index) => ({ ...item, index })).filter(item => (category === "all" || item.group === category) && (!query || `${item.group} ${item.name}`.toLowerCase().includes(query)));
-  $("menuCount").textContent = `${filtered.length} items`;
-  $("menuResults").innerHTML = filtered.length ? filtered.map(item => `<article class="menu-result" data-menu-card="${item.index}"><div class="menu-result-photo${item.image ? "" : " image-missing"}">${item.image ? `<img src="/${escapeHtml(item.image)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('image-missing');this.remove()">` : '<span class="menu-image-placeholder" aria-hidden="true">🍔</span>'}<strong class="menu-result-price">${money(item.price)}</strong><span class="menu-quick-quantity" data-menu-quantity="${item.index}" aria-label="${escapeHtml(item.name)} quantity"></span></div><span class="menu-result-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.group)}</small></span></article>`).join("") : '<p class="cart-empty">No menu items match that search.</p>';
+  const lockedCount = filtered.filter(item => item.locked).length;
+  $("menuCount").textContent = `${filtered.length} items${lockedCount ? ` · ${lockedCount} locked` : ""}`;
+  $("menuResults").innerHTML = filtered.length ? filtered.map(item => `<article class="menu-result ${item.locked ? "is-locked" : ""}" data-menu-card="${item.index}"><div class="menu-result-photo${item.image ? "" : " image-missing"}">${item.image ? `<img src="/${escapeHtml(item.image)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('image-missing');this.remove()">` : '<span class="menu-image-placeholder" aria-hidden="true">🍔</span>'}${item.locked ? '<span class="menu-lock-badge">🔒 LOCKED</span>' : ""}<strong class="menu-result-price">${money(item.price)}</strong><span class="menu-quick-quantity" data-menu-quantity="${item.index}" aria-label="${escapeHtml(item.name)} quantity"></span></div><span class="menu-result-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.group)}${item.categoryLocked ? " · CATEGORY LOCKED" : item.locked ? " · ITEM LOCKED" : ""}</small></span></article>`).join("") : '<p class="cart-empty">No menu items match that search.</p>';
   syncMenuQuickQuantities();
   $("menuCategoryChips").querySelectorAll("[data-category]").forEach(button => button.classList.toggle("selected", button.dataset.category === category));
 }
@@ -770,6 +772,10 @@ function syncMenuQuickQuantities() {
     const index = Number(container.dataset.menuQuantity);
     const item = catalogItems[index];
     if (!item) return;
+    if (item.locked) {
+      container.innerHTML = '<button type="button" class="menu-locked-button" disabled aria-label="This item is locked">LOCKED</button>';
+      return;
+    }
     const qty = cart.find(line => line.name === item.name)?.qty || 0;
     container.innerHTML = `${qty ? `<button type="button" data-menu-qty="decrease" data-menu-index="${index}" aria-label="Remove one ${escapeHtml(item.name)}">−</button><output aria-live="polite">${qty}</output>` : ""}<button type="button" data-menu-qty="increase" data-menu-index="${index}" aria-label="Add one ${escapeHtml(item.name)}">＋</button>`;
   });
@@ -1083,7 +1089,7 @@ $("walkinReward").addEventListener("change", () => {
 
 function addCatalogItem(index) {
   const item = catalogItems[index];
-  if (!item) return;
+  if (!item || item.locked) return;
   const existing = cart.find(line => line.name === item.name);
   if (existing) existing.qty += 1;
   else cart.push({ ...item, qty: 1 });
@@ -1092,7 +1098,7 @@ function addCatalogItem(index) {
 
 function changeCatalogItemQuantity(name, delta) {
   const line = cart.find(item => item.name === name);
-  if (!line) return;
+  if (!line || line.locked) return;
   line.qty = Math.max(0, Number(line.qty || 0) + delta);
   if (!line.qty) cart = cart.filter(item => item.name !== name);
   renderWalkinCart();
@@ -1151,7 +1157,7 @@ function restoreWalkinDraft() {
   cart = (Array.isArray(draft.items) ? draft.items : []).flatMap(saved => {
     const item = catalogItems.find(entry => entry.name === saved.name);
     const qty = Math.max(0, Math.min(99, Number(saved.qty) || 0));
-    return item && qty ? [{ ...item, qty }] : [];
+    return item && !item.locked && qty ? [{ ...item, qty }] : [];
   });
   $("walkinName").value = typeof draft.customerName === "string" ? draft.customerName : "Walk-in customer";
   $("walkinMobile").value = typeof draft.mobile === "string" ? draft.mobile : "";

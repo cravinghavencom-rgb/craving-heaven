@@ -3807,3 +3807,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #screen-rewards .journey-ready-grid .journey-card > p,
   #screen-rewards .journey-upcoming-grid .journey-card > p { font-size:10px; }
 }
+
+#screen-home .home-quick-categories button[hidden],#screen-home .home-hero-combos[hidden],#screen-home .home-combo-section[hidden]{display:none!important}.menu-view-tabs [hidden],.menu-tab-panel[hidden]{display:none!important}

@@ -72,6 +72,30 @@ function resolveCustomerRewardDefinition(reward) {
 function currentCustomerUser() {
   return isCustomerSignedIn() ? window.firebaseAuth.currentUser : null;
 }
+function syncCustomerCatalogShortcuts() {
+  document.querySelectorAll(".home-quick-categories [data-home-category]").forEach(button => {
+    const section = MENU_DATA[button.dataset.homeCategory];
+    button.hidden = !section || section.hidden === true || !section.items.some(item => !item.hidden);
+  });
+  const hasVisibleCombo = COMBO_MENU_DATA.some(combo => !combo.hidden);
+  const comboShortcut = document.querySelector(".home-hero-combos");
+  if (comboShortcut) comboShortcut.hidden = !hasVisibleCombo;
+  const comboSection = document.querySelector(".home-combo-section");
+  if (comboSection) comboSection.hidden = !hasVisibleCombo;
+  const comboTab = document.getElementById("menuCombosTab");
+  if (comboTab) {
+    comboTab.hidden = !hasVisibleCombo;
+    if (!hasVisibleCombo && comboTab.getAttribute("aria-selected") === "true") {
+      const menuTab = document.getElementById("menuItemsTab");
+      menuTab?.setAttribute("aria-selected", "true");
+      menuTab?.classList.add("is-active");
+      comboTab.setAttribute("aria-selected", "false");
+      comboTab.classList.remove("is-active");
+      document.querySelectorAll("[data-menu-panel]").forEach(panel => { panel.hidden = panel.dataset.menuPanel !== "menu"; });
+    }
+    document.getElementById("menuCombosPanel")?.toggleAttribute("hidden", !hasVisibleCombo);
+  }
+}
 function applyRemoteBusinessConfig(data) {
   if (!data || !data.menu || !Array.isArray(data.combos) || !data.rewards) return false;
   for (const key of Object.keys(MENU_DATA)) delete MENU_DATA[key];
@@ -80,6 +104,7 @@ function applyRemoteBusinessConfig(data) {
   Object.assign(REWARDS_CONFIG, data.rewards, { rewardById: Object.fromEntries((data.rewards.journey || []).filter(reward => reward.id).map(reward => [reward.id, reward])) });
   REWARD_EXCLUDED_NAMES.clear();
   for (const item of MENU_DATA.extras?.items || []) REWARD_EXCLUDED_NAMES.add(item.name);
+  syncCustomerCatalogShortcuts();
   return true;
 }
 async function fetchRemoteBusinessConfig() {
