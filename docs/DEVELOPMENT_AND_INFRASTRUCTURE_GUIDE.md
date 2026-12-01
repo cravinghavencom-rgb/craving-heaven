@@ -168,7 +168,7 @@ Current exported callable Functions in `functions/index.js` include:
 | Public/customer account and storefront | `getOrderingStatus`, `getPublicBusinessConfig`, `getCustomerAccount`, `saveCustomerProfile`, `createOrder` |
 | Online order control / test mode | `adminGetOrderTestMode`, `adminUpdateOrderTestMode`, `staffSetOnlineOrderingEnabled`, `staffSetOnlineOrderingPaused` |
 | Admin settings and catalogs | `adminUpdateRestaurantSettings`, `adminGetBusinessConfig`, `adminSaveMenuCatalog`, `adminSaveRewardsConfig`, `adminSaveCravingDashConfig`, `adminSetCravingDashLive`, `adminSendOfferNotification` |
-| Admin access and customers | `adminListAccessUsers`, `adminSetUserRole`, `adminTransferSoleAdmin`, `finishTeamEmailSetup`, `adminListCustomers`, `adminGetCustomerDetails`, `adminSetCustomerBlocked`, `adminRestoreTeamCustomerAccess`, `adminDeleteCustomerAccount`, `adminAdjustCustomerBenefits`, `adminGetSalesAnalytics` |
+| Admin access and customers | `adminListAccessUsers`, `adminSetUserRole`, `adminTransferSoleAdmin`, `finishTeamEmailSetup`, `adminListCustomers`, `adminGetCustomerDetails`, `adminSetCustomerBlocked`, `adminRestoreTeamCustomerAccess`, `adminDeleteCustomerAccount`, `adminAdjustCustomerBenefits`, `adminGetSalesAnalytics`, `adminExportSales` |
 | Staff operations | `staffListOrders`, `staffGetTodaySales`, `staffLookupCustomer`, `staffUpdateOrderStatus`, `staffMarkOrderPaid`, `staffAddItemsToWalkInOrder`, `createWalkInOrder` |
 | Craving Dash game | `getCravingDashState`, `startCravingDashStage`, `adminStartCravingDashTest`, `recordCravingDashAction`, `submitCravingDashStage` |
 
@@ -381,3 +381,5 @@ Prices change; use these official pages for the live price and billing model:
 - [Firebase App Check with reCAPTCHA Enterprise](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
 - [Cloud Logging pricing](https://cloud.google.com/products/observability/pricing)
 - [Firebase Cloud Messaging documentation](https://firebase.google.com/docs/cloud-messaging)
+
+Admin sales exports are available from Sales overview for today, yesterday, the current Monday-to-today week, the current month-to-today, or a custom inclusive date range. The admin-only dminExportSales callable uses Asia/Kolkata date boundaries, excludes test and cancelled orders, includes online and walk-in orders, and caps each download at 20,000 matching records. Admin can download Excel-compatible CSV and PDF files; exports omit customer phone numbers and addresses.

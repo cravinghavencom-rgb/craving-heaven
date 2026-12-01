@@ -138,6 +138,68 @@ document.querySelectorAll("[data-range]").forEach(button => button.addEventListe
   analyticsRange = button.dataset.range; document.querySelectorAll("[data-range]").forEach(item => item.classList.toggle("selected", item.dataset.range === analyticsRange)); loadAnalytics();
 }));
 
+const salesExportRange = $("salesExportRange");
+salesExportRange.addEventListener("change", () => { $("salesCustomDates").hidden = salesExportRange.value !== "custom"; });
+const csvCell = value => { const text = String(value ?? ""); const safe = /^[\s]*[=+@-]/.test(text) ? `'${text}` : text; return `"${safe.replace(/"/g, '""')}"`; };
+function downloadBlob(content, type, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a"); link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function salesExportPayload() {
+  const data = { range: salesExportRange.value };
+  if (data.range === "custom") { data.startDate = $("salesExportStart").value; data.endDate = $("salesExportEnd").value; }
+  return data;
+}
+async function fetchSalesExport(button) {
+  const messageEl = $("salesExportMessage");
+  button.disabled = true; $("downloadSalesExcel").disabled = true; $("downloadSalesPdf").disabled = true;
+  message(messageEl, "Preparing sales report…");
+  try {
+    const data = await call("adminExportSales", salesExportPayload());
+    if (data.truncated) message(messageEl, "The report reached the 20,000 order export limit. Narrow the date range to download all matching rows.", "error");
+    else message(messageEl, `${data.orders.length} orders · ${money(data.summary.sales)} · ${data.startDate} to ${data.endDate}`, "success");
+    return data;
+  } catch (error) { message(messageEl, friendlyError(error), "error"); return null; }
+  finally { button.disabled = false; $("downloadSalesExcel").disabled = false; $("downloadSalesPdf").disabled = false; }
+}
+$("downloadSalesExcel").addEventListener("click", async event => {
+  const data = await fetchSalesExport(event.currentTarget); if (!data) return;
+  const headers = ["Order number", "Date/time (UTC)", "Order type", "Status", "Items", "Item total (INR)", "Delivery (INR)", "Discount (INR)", "Total (INR)", "Payment method", "Payment status"];
+  const rows = data.orders.map(order => [order.orderNumber, order.createdAt, order.channel, order.status, order.items, order.itemTotal, order.delivery, order.discount, order.total, order.paymentMethod, order.paymentStatus]);
+  const csv = [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+  downloadBlob(`\ufeff${csv}`, "text/csv;charset=utf-8", `craving-heaven-sales-${data.startDate}-to-${data.endDate}.csv`);
+});
+const pdfAscii = value => String(value ?? "").normalize("NFKD").replace(/[^\x20-\x7E]/g, "").replace(/([\\()])/g, "\\$1");
+function createSalesPdf(data) {
+  const lines = ["CRAVING HEAVEN - SALES REPORT", `Period: ${data.startDate} to ${data.endDate} (Mumbai time)`, `Orders: ${data.summary.orders}    Total sales: INR ${Number(data.summary.sales).toFixed(2)}`, "", "ORDER DETAILS", ...data.orders.flatMap(order => [
+    `${order.orderNumber} | ${order.createdAt ? new Date(order.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" }) : ""} | ${order.channel} | ${order.status}`,
+    `Items: ${order.items || "-"}`,
+    `Item total: INR ${order.itemTotal.toFixed(2)} | Delivery: INR ${order.delivery.toFixed(2)} | Discount: INR ${order.discount.toFixed(2)} | Total: INR ${order.total.toFixed(2)}`,
+    `Payment: ${order.paymentMethod} (${order.paymentStatus})`, ""
+  ])];
+  const pages = [];
+  for (let i = 0; i < lines.length; i += 48) pages.push(lines.slice(i, i + 48));
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  const pageRefs = [];
+  pages.forEach((pageLines, index) => {
+    const pageId = objects.length + 1, contentId = pageId + 1; pageRefs.push(`${pageId} 0 R`);
+    const content = `BT /F1 9 Tf 42 800 Td 12 TL ${pageLines.map(line => `(${pdfAscii(line).slice(0, 180)}) Tj T*`).join(" ")} ET`;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`);
+    objects.push(`<< /Length ${new TextEncoder().encode(content).length} >>\nstream\n${content}\nendstream`);
+  });
+  objects[1] = `<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${pageRefs.length} >>`;
+  let pdf = "%PDF-1.4\n", offsets = [0];
+  objects.forEach((object, index) => { offsets.push(new TextEncoder().encode(pdf).length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
+  const xref = new TextEncoder().encode(pdf).length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return pdf;
+}
+$("downloadSalesPdf").addEventListener("click", async event => {
+  const data = await fetchSalesExport(event.currentTarget); if (!data) return;
+  downloadBlob(createSalesPdf(data), "application/pdf", `craving-heaven-sales-${data.startDate}-to-${data.endDate}.pdf`);
+});
+
 async function loadCustomers() {
   try { const result = await call("adminListCustomers"); customers = result.customers || []; renderCustomers(); renderRecipients(); }
   catch (error) { $("customerRows").innerHTML = `<p class="message error">${escapeHtml(friendlyError(error))}</p>`; }

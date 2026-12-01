@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Admin Desk | CRAVING HEAVEN</title>
   <link rel="icon" type="image/png" href="images/logo.png">
-  <link rel="stylesheet" href="admin.css?v=20261201-catalog-visibility-v1">
+  <link rel="stylesheet" href="admin.css?v=20261201-sales-downloads-v1">
 </head>
 <body>
   <header class="admin-header">
@@ -34,6 +34,7 @@
         <div class="section-heading"><div><span class="eyebrow">SALES ANALYTICS · MUMBAI TIME</span><h2>Sales overview</h2></div><div class="range-switch" role="group" aria-label="Sales period"><button data-range="today" class="selected">Today</button><button data-range="week">This week</button><button data-range="month">This month</button></div></div>
         <p id="analyticsMessage" class="message" role="status">Loading sales…</p>
         <div class="metric-grid"><article class="metric-card metric-main"><span>Total sales</span><strong id="metricSales">₹0</strong><small id="metricOrders">0 orders</small></article><article class="metric-card"><span>Online sales</span><strong id="metricOnlineSales">₹0</strong><small id="metricOnlineOrders">0 orders</small></article><article class="metric-card"><span>Walk-in sales</span><strong id="metricWalkinSales">₹0</strong><small id="metricWalkinOrders">0 orders</small></article></div>
+        <article class="card sales-export-card"><div><span class="eyebrow">SALES REPORT</span><h3>Download sales data</h3><p class="muted">Includes online and walk-in orders, excluding cancelled and test orders. Times use Mumbai local time.</p></div><div class="sales-export-controls"><label>Report period<select id="salesExportRange"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">This week</option><option value="month">This month</option><option value="custom">Choose dates</option></select></label><div id="salesCustomDates" class="sales-custom-dates" hidden><label>From<input id="salesExportStart" type="date"></label><label>To<input id="salesExportEnd" type="date"></label></div><div class="sales-export-buttons"><button id="downloadSalesExcel" class="button button-quiet" type="button">Download Excel</button><button id="downloadSalesPdf" class="button button-primary" type="button">Download PDF</button></div></div><p id="salesExportMessage" class="message" role="status"></p></article>
         <article class="card restaurant-control-card">
           <div class="restaurant-control-heading"><div><span class="eyebrow">RESTAURANT CONTROL</span><h3 id="orderingTitle">Checking online ordering…</h3><p id="orderingMessage" class="muted">Only an administrator or staff member can change online availability.</p></div></div>
           <form id="storeHoursForm" class="store-hours-editor">
@@ -137,6 +138,6 @@
     </section>
     <dialog id="adminGameTestDialog" class="admin-game-test-dialog" aria-label="Craving Run admin test"><div class="admin-game-test-heading"><strong>ADMIN GAME TEST</strong><button id="closeAdminGameTest" type="button" class="button button-quiet">Close test</button></div><iframe id="adminGameTestFrame" title="Craving Run level test"></iframe></dialog>
   </main>
-  <script type="module" src="admin.js?v=20261201-catalog-visibility-v1"></script>
+  <script type="module" src="admin.js?v=20261201-sales-downloads-v1"></script>
 </body>
 </html>

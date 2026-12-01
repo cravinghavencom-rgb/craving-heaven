@@ -1605,6 +1605,76 @@ function mumbaiRange(range, now = new Date()) {
   return { start: mumbaiMidnight(startKey), end: now, startKey, todayKey };
 }
 
+function salesExportRange(data = {}, now = new Date()) {
+  const range = String(data.range || "today");
+  const todayKey = mumbaiDateKey(now);
+  const previousDate = key => {
+    const date = new Date(`${key}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 1);
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+  };
+  let startKey, endKey;
+  if (range === "today") startKey = endKey = todayKey;
+  else if (range === "yesterday") startKey = endKey = previousDate(todayKey);
+  else if (range === "week" || range === "month") {
+    const base = mumbaiRange(range, now);
+    startKey = base.startKey;
+    endKey = todayKey;
+  } else if (range === "custom") {
+    startKey = String(data.startDate || "");
+    endKey = String(data.endDate || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startKey) || !/^\d{4}-\d{2}-\d{2}$/.test(endKey)) {
+      throw new HttpsError("invalid-argument", "Choose a valid start and end date.");
+    }
+    const startDate = new Date(`${startKey}T00:00:00Z`);
+    const endDate = new Date(`${endKey}T00:00:00Z`);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate.toISOString().slice(0, 10) !== startKey || endDate.toISOString().slice(0, 10) !== endKey || startKey > endKey) {
+      throw new HttpsError("invalid-argument", "The date range is invalid. Start date must be on or before end date.");
+    }
+  } else throw new HttpsError("invalid-argument", "Choose today, yesterday, this week, this month, or a custom date range.");
+  if (endKey > todayKey) throw new HttpsError("invalid-argument", "Sales reports are available through today only.");
+  const endExclusive = new Date(`${endKey}T00:00:00Z`);
+  endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+  const endExclusiveKeyActual = `${endExclusive.getUTCFullYear()}-${String(endExclusive.getUTCMonth() + 1).padStart(2, "0")}-${String(endExclusive.getUTCDate()).padStart(2, "0")}`;
+  return { range, startKey, endKey, start: mumbaiMidnight(startKey), end: mumbaiMidnight(endExclusiveKeyActual) };
+}
+
+exports.adminExportSales = onCall({ region: REGION }, async request => {
+  await requireAdmin(request);
+  const { range, startKey, endKey, start, end } = salesExportRange(request.data || {});
+  const result = await db.collection("orders")
+    .where("createdAt", ">=", Timestamp.fromDate(start))
+    .where("createdAt", "<", Timestamp.fromDate(end))
+    .orderBy("createdAt", "desc")
+    .limit(20000)
+    .get();
+  const rows = [];
+  let sales = 0;
+  for (const doc of result.docs) {
+    const order = doc.data();
+    if (order.isTestOrder === true || order.source === "test" || ["cancelled", "canceled"].includes(String(order.status || "").toLowerCase())) continue;
+    const createdAt = order.createdAt?.toDate?.();
+    const items = (Array.isArray(order.items) ? order.items : []).map(item => {
+      const qty = Math.max(0, Number(item.qty || 0));
+      return `${String(item.name || "Item")} × ${qty}${Number(item.price || 0) === 0 ? " (FREE)" : ""}`;
+    }).join("; ");
+    const total = Math.max(0, Number(order.total || 0));
+    sales += total;
+    rows.push({
+      orderNumber: String(order.orderNumber || doc.id),
+      createdAt: createdAt ? createdAt.toISOString() : "",
+      channel: order.source === "walk-in" ? "Walk-in" : order.orderType === "pickup" ? "Online pickup" : "Online delivery",
+      status: String(order.status || "—"), items,
+      itemTotal: Math.max(0, Number(order.itemTotal ?? order.subtotal ?? total)),
+      delivery: Math.max(0, Number(order.deliveryFee || 0)),
+      discount: Math.max(0, Number(order.discount || 0)), total,
+      paymentMethod: String(order.paymentMethod || "—"),
+      paymentStatus: String(order.paymentStatus || "—")
+    });
+  }
+  return { range, startDate: startKey, endDate: endKey, orders: rows, summary: { orders: rows.length, sales }, truncated: result.size >= 20000 };
+});
+
 function summarizeSales(orders) {
   const summary = { total: { sales: 0, orders: 0 }, online: { sales: 0, orders: 0 }, walkIn: { sales: 0, orders: 0 } };
   const items = new Map();
