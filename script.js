@@ -3289,6 +3289,7 @@ ${esc(offer.freeItem)}
     root.innerHTML = cards.map(card => {
       const products = card.products.slice(0, 4);
       const color = /^#[0-9a-f]{6}$/i.test(card.backgroundColor || "") ? card.backgroundColor : "#fff0df";
+      const cardTag = ({ "most-loved": "CUSTOMER FAVOURITE", trending: "TRENDING RIGHT NOW", "must-try": "A MUST-TRY BITE", "quick-combo": "MORE VALUE, LESS WAIT" })[card.id] || "MADE FOR YOUR CRAVING";
       const imageStyle = /^images\/[\w./-]+\.(png|jpe?g|webp)$/i.test(card.backgroundImage || "")
         ? `;--home-marketing-image:url('${esc(card.backgroundImage)}')` : "";
       const seeAllType = card.products.length > 4 && products.every(product => product.type === "combo") ? "combos" : "menu";
@@ -3299,7 +3300,7 @@ ${esc(offer.freeItem)}
           ? `<div class="home-marketing-quantity" aria-label="${Number(inCart.qty)} in cart"><button type="button" data-action="minus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Remove one ${esc(product.name)}">−</button><span>${Number(inCart.qty)}</span><button type="button" data-action="plus" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add one ${esc(product.name)}">+</button></div>`
           : `<button class="home-marketing-add" type="button" data-add="1" data-name="${esc(product.name)}" data-price="${product.price}" aria-label="Add ${esc(product.name)} to cart">ADD</button>`}</article>`;
       }).join("");
-      return `<article class="home-marketing-card" data-card-id="${esc(card.id)}" style="--home-marketing-color:${color}${imageStyle}"><header class="home-marketing-card-heading"><span>${esc(card.title)}</span><i aria-hidden="true">✦</i></header><div class="home-marketing-products" data-count="${products.length}">${productMarkup}</div>${card.products.length > 4 ? `<button type="button" class="home-marketing-see-all" data-marketing-see-all="${seeAllType}">See all ${card.products.length} items <span aria-hidden="true">→</span></button>` : ""}</article>`;
+      return `<article class="home-marketing-card" data-card-id="${esc(card.id)}" style="--home-marketing-color:${color}${imageStyle}"><div class="home-marketing-card-topline"><span class="home-marketing-card-kicker">${cardTag}</span><i aria-hidden="true">✦</i></div><header class="home-marketing-card-heading"><span>${esc(card.title)}</span></header><div class="home-marketing-products" data-count="${products.length}">${productMarkup}</div>${card.products.length > 4 ? `<button type="button" class="home-marketing-see-all" data-marketing-see-all="${seeAllType}">See all ${card.products.length} items <span aria-hidden="true">→</span></button>` : ""}</article>`;
     }).join("");
     root.closest(".home-marketing-section")?.toggleAttribute("hidden", !cards.length);
   }

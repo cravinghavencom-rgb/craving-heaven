@@ -11,7 +11,7 @@
   <link rel="preload" href="assets/fonts/dm-sans/latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/montserrat/latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" href="images/burgers/classic-crunchy-burger.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20261201-marketing-cards-premium-v2">
+  <link rel="stylesheet" href="style.css?v=20261201-marketing-cards-top-v3">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-GD2EPFLYPZ">
 </script>
@@ -92,6 +92,10 @@
   </dialog>
   <main>
     <section id="screen-home" class="app-screen is-active" data-app-screen="home" aria-label="Home, offers and combos">
+      <section class="home-marketing-section" aria-labelledby="homeMarketingHeading">
+        <div class="home-secondary-heading"><span>HANDPICKED FOR YOUR CRAVING</span><h2 id="homeMarketingHeading">Pick your next craving</h2><p>Fan favourites, trending bites and quick combos—ready to add to your cart.</p></div>
+        <div id="homeMarketingCards" class="home-marketing-grid" aria-live="polite"></div>
+      </section>
       <section class="home-hero" aria-labelledby="homeHeroTitle">
         <div class="home-hero-copy">
           <span class="home-hero-eyebrow"><i aria-hidden="true"></i> START YOUR CRAVING HEAVEN ORDER</span>
@@ -118,10 +122,6 @@
         <button type="button" data-home-category="french-fries"><span aria-hidden="true">🍟</span>Fries</button>
         <button type="button" data-screen="menu" class="home-quick-all">VIEW COMPLETE MENU <span aria-hidden="true">→</span></button>
       </nav>
-      </section>
-      <section class="home-marketing-section" aria-labelledby="homeMarketingHeading">
-        <div class="home-secondary-heading"><span>HANDPICKED FOR YOUR CRAVING</span><h2 id="homeMarketingHeading">Pick your next craving</h2><p>Fan favourites, trending bites and quick combos—ready to add to your cart.</p></div>
-        <div id="homeMarketingCards" class="home-marketing-grid" aria-live="polite"></div>
       </section>
       <section class="home-combo-section" aria-labelledby="homeComboHeading">
         <div class="home-secondary-heading"><span>02 · VALUE COMBOS</span><h2 id="homeComboHeading">Combo favourites</h2><p>Great-value meals and sharing boxes.</p></div>
@@ -757,7 +757,7 @@
 <script src="rewards-config.js?v=20261021-first-order-gift" defer></script>
 <script src="menu.js?v=20261027-combo-webp" defer></script>
 <script src="customer-language.js?v=20261129-first-order-combo-reward-v1" defer></script>
-<script src="script.js?v=20261201-marketing-cards-v1" defer></script>
+<script src="script.js?v=20261201-marketing-cards-top-v3" defer></script>
 <script src="craving-dash.js?v=20261118-customer-ui-localization-v2" defer></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Craving Heaven Website — Development and Infrastructure Guide
 
-**Prepared:** 1 December 2026 — Admin-managed home marketing cards
+**Prepared:** 1 December 2026 — Marketing cards moved to the top of the home page and visually refreshed
 **Repository:** `craving-heaven` (`main`)  
 **Firebase project configured by this checkout:** `craving-heaven-e2e94`  
 **Firebase Hosting site configured by this checkout:** `craving-heaven-e2e94`
@@ -58,7 +58,7 @@ flowchart TD
 
 **Admin flow:** `admin.html` signs in with email/password. Callable Functions verify the Firebase Auth token and custom admin claim before reading or saving business configuration, managing access, customers, test mode, rewards, or reporting.
 
-**Home marketing cards:** the home page loads four configurable collections from the public business configuration. Admins edit each title, background color or existing image path, and menu/combination products through the Marketing cards tab. `adminSaveHomeMarketingCards` validates the four fixed card slots and catalog references before saving to Firestore `restaurantSettings/homeMarketingCards`. Hidden or removed catalog products do not appear to customers. Each collection renders at most four products before its “See all” link, and add/quantity controls use the normal cart flow. Defaults are Most Loved, Trending, You Must Try, and Quick Combo.
+**Home marketing cards:** the home page loads four configurable collections from the public business configuration, immediately below the store-hours banner and before the ordering hero. Admins edit each title, background color or existing image path, and menu/combination products through the Marketing cards tab. `adminSaveHomeMarketingCards` validates the four fixed card slots and catalog references before saving to Firestore `restaurantSettings/homeMarketingCards`. Hidden or removed catalog products do not appear to customers. The responsive, swipeable feature row renders at most four products per card before its “See all” link, and add/quantity controls use the normal cart flow. Defaults are Most Loved, Trending, You Must Try, and Quick Combo.
 
 **Staff flow:** `staff.html` signs in with email/password. Callable Functions verify the staff/admin claim before staff order lookup, status updates, payment marking, and walk-in order creation.
 
