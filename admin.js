@@ -315,13 +315,15 @@ $('toggleGameLiveButton').onclick=async e=>{const b=e.currentTarget;b.disabled=t
 function renderMenuEditor() {
   const categories = Object.entries(menu);
   $("newItemCategory").innerHTML = categories.map(([id, section]) => `<option value="${escapeHtml(id)}">${escapeHtml(section.title)}</option>`).join("");
-  $("menuEditor").innerHTML = categories.map(([id, section]) => `<details class="card editor-category" open><summary>${escapeHtml(section.title)} · ${section.items.length} items</summary><div class="editor-items">${section.items.map((item, index) => `<article class="editor-item ${item.options ? "has-options" : ""}" data-category="${escapeHtml(id)}" data-item-index="${index}"><label>Item<input class="item-name" aria-label="Item name" value="${escapeHtml(item.name)}"></label>${item.options ? `<div class="variant-editor" aria-label="${escapeHtml(item.name)} sizes">${item.options.map((option, optionIndex) => `<label>${escapeHtml(option.label)} price (₹)<input class="variant-price" data-option-index="${optionIndex}" aria-label="${escapeHtml(option.label)} price" type="number" min="1" max="20000" step="1" value="${Number(option.price)}"></label>`).join("")}</div>` : `<label>Price (₹)<input class="item-price" aria-label="Item price in rupees" type="number" min="1" max="20000" step="1" value="${Number(item.price || 0)}"></label>`}<label class="item-description-label">Description<input class="item-description" aria-label="Description" value="${escapeHtml(item.description || "")}"></label><button type="button" class="remove-button" data-remove-category="${escapeHtml(id)}" data-remove-index="${index}">Remove item</button></article>`).join("")}</div></details>`).join("");
+  $("menuEditor").innerHTML = categories.map(([id, section]) => `<details class="card editor-category" data-category-id="${escapeHtml(id)}" open><summary>${escapeHtml(section.title)} · ${section.items.length} items</summary><label class="catalog-visibility-toggle"><input class="category-hidden" type="checkbox" ${section.hidden ? "checked" : ""}><span>Hide this entire category from customers</span></label><div class="editor-items">${section.items.map((item, index) => `<article class="editor-item ${item.options ? "has-options" : ""} ${item.hidden ? "is-hidden-from-customer-menu" : ""}" data-category="${escapeHtml(id)}" data-item-index="${index}"><label>Item<input class="item-name" aria-label="Item name" value="${escapeHtml(item.name)}"></label>${item.options ? `<div class="variant-editor" aria-label="${escapeHtml(item.name)} sizes">${item.options.map((option, optionIndex) => `<label>${escapeHtml(option.label)} price (₹)<input class="variant-price" data-option-index="${optionIndex}" aria-label="${escapeHtml(option.label)} price" type="number" min="1" max="20000" step="1" value="${Number(option.price)}"></label>`).join("")}</div>` : `<label>Price (₹)<input class="item-price" aria-label="Item price in rupees" type="number" min="1" max="20000" step="1" value="${Number(item.price || 0)}"></label>`}<label class="item-description-label">Description<input class="item-description" aria-label="Description" value="${escapeHtml(item.description || "")}"></label><label class="catalog-visibility-toggle"><input class="item-hidden" type="checkbox" ${item.hidden ? "checked" : ""}><span>Hide this item from customers</span></label><button type="button" class="remove-button" data-remove-category="${escapeHtml(id)}" data-remove-index="${index}">Remove item</button></article>`).join("")}</div></details>`).join("");
+  $("menuEditor").querySelectorAll(".item-hidden").forEach(input => input.addEventListener("change", () => input.closest(".editor-item").classList.toggle("is-hidden-from-customer-menu", input.checked)));
   $("menuEditor").querySelectorAll("[data-remove-index]").forEach(button => button.addEventListener("click", () => {
     const category = button.dataset.removeCategory, index = Number(button.dataset.removeIndex);
     if (!confirm(`Remove ${menu[category].items[index].name} from the live menu?`)) return;
     menu[category].items.splice(index, 1); renderMenuEditor();
   }));
-  $("comboEditor").innerHTML = combos.length ? combos.map((combo, index) => `<article class="card combo-editor-row" data-combo-index="${index}"><div class="combo-editor-heading"><strong>Combo ${index + 1}</strong><button type="button" class="remove-button" data-remove-combo="${index}">Remove combo</button></div><div class="combo-editor-fields"><label>Combo name<input class="combo-name" maxlength="100" value="${escapeHtml(combo.name)}"></label><label>Offer price (₹)<input class="combo-price" type="number" min="1" max="20000" step="1" value="${Number(combo.price)}"></label><label>Menu value (₹)<input class="combo-value" type="number" min="0" max="50000" step="1" value="${Number(combo.value || 0)}"></label><label class="combo-image-field">Image path<input class="combo-image" value="${escapeHtml(combo.image || "")}" placeholder="images/combos/your-combo.png"></label><label class="combo-items-field">Included items<textarea class="combo-items" rows="4" maxlength="4000">${escapeHtml((combo.items || []).join("\n"))}</textarea><small>One included item per line. These are shown to customers and on order details.</small></label></div></article>`).join("") : '<div class="card empty-cell">No combos configured.</div>';
+  $("comboEditor").innerHTML = combos.length ? combos.map((combo, index) => `<article class="card combo-editor-row ${combo.hidden ? "is-hidden-from-customer-menu" : ""}" data-combo-index="${index}"><div class="combo-editor-heading"><strong>Combo ${index + 1}</strong><button type="button" class="remove-button" data-remove-combo="${index}">Remove combo</button></div><label class="catalog-visibility-toggle"><input class="combo-hidden" type="checkbox" ${combo.hidden ? "checked" : ""}><span>Hide this combo from customers</span></label><div class="combo-editor-fields"><label>Combo name<input class="combo-name" maxlength="100" value="${escapeHtml(combo.name)}"></label><label>Offer price (₹)<input class="combo-price" type="number" min="1" max="20000" step="1" value="${Number(combo.price)}"></label><label>Menu value (₹)<input class="combo-value" type="number" min="0" max="50000" step="1" value="${Number(combo.value || 0)}"></label><label class="combo-image-field">Image path<input class="combo-image" value="${escapeHtml(combo.image || "")}" placeholder="images/combos/your-combo.png"></label><label class="combo-items-field">Included items<textarea class="combo-items" rows="4" maxlength="4000">${escapeHtml((combo.items || []).join("\n"))}</textarea><small>One included item per line. These are shown to customers and on order details.</small></label></div></article>`).join("") : '<div class="card empty-cell">No combos configured.</div>';
+  $("comboEditor").querySelectorAll(".combo-hidden").forEach(input => input.addEventListener("change", () => input.closest(".combo-editor-row").classList.toggle("is-hidden-from-customer-menu", input.checked)));
   $("comboEditor").querySelectorAll("[data-remove-combo]").forEach(button => button.addEventListener("click", () => {
     const combo = combos[Number(button.dataset.removeCombo)];
     if (!confirm(`Remove ${combo.name} from the customer menu?`)) return;
@@ -331,39 +333,39 @@ function renderMenuEditor() {
 $("categoryForm").addEventListener("submit", event => {
   event.preventDefault(); const title = $("newCategoryName").value.trim(), id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (!id || menu[id]) return message($("menuMessage"), "That category already exists or its name is invalid.", "error");
-  menu[id] = { title: title.toUpperCase(), subtitle: $("newCategorySubtitle").value.trim(), items: [] }; event.target.reset(); renderMenuEditor();
+  menu[id] = { title: title.toUpperCase(), subtitle: $("newCategorySubtitle").value.trim(), hidden: false, items: [] }; event.target.reset(); renderMenuEditor();
   message($("menuMessage"), "Category added locally. Save menu changes to publish it.", "success");
 });
 $("itemForm").addEventListener("submit", event => {
   event.preventDefault(); const category = $("newItemCategory").value, name = $("newItemName").value.trim(), price = Number($("newItemPrice").value);
   const all = Object.values(menu).flatMap(section => section.items || []);
   if (all.some(item => item.name.toLowerCase() === name.toLowerCase() || item.options?.some(option => option.name.toLowerCase() === name.toLowerCase()))) return message($("menuMessage"), "An item with that name already exists.", "error");
-  menu[category].items.push({ name, price, image: "", description: $("newItemDescription").value.trim() || `${name}.` }); event.target.reset(); renderMenuEditor(); message($("menuMessage"), "Menu item added locally. Save menu changes to publish it.", "success");
+  menu[category].items.push({ name, price, image: "", hidden: false, description: $("newItemDescription").value.trim() || `${name}.` }); event.target.reset(); renderMenuEditor(); message($("menuMessage"), "Menu item added locally. Save menu changes to publish it.", "success");
 });
 $("comboForm").addEventListener("submit", event => {
   event.preventDefault();
   const name = $("newComboName").value.trim(), price = Number($("newComboPrice").value), value = Number($("newComboValue").value);
   const items = $("newComboItems").value.split(/\r?\n/).map(item => item.trim()).filter(Boolean);
   if (combos.some(combo => combo.name.toLowerCase() === name.toLowerCase())) return message($("menuMessage"), "A combo with that name already exists.", "error");
-  combos.push({ name, price, value, image: $("newComboImage").value.trim(), items });
+  combos.push({ name, price, value, image: $("newComboImage").value.trim(), items, hidden: false });
   event.target.reset(); renderMenuEditor(); message($("menuMessage"), "Combo added locally. Save menu changes to publish it.", "success");
 });
 $("saveMenu").addEventListener("click", async event => {
   const button = event.currentTarget; button.disabled = true;
   try {
     const changed = {};
-    for (const [id, section] of Object.entries(menu)) changed[id] = { ...section, items: section.items.map(item => {
+    for (const [id, section] of Object.entries(menu)) changed[id] = { ...section, hidden: $("menuEditor").querySelector(`[data-category-id="${CSS.escape(id)}"]`)?.querySelector(".category-hidden")?.checked === true, items: section.items.map(item => {
       const row = [...$("menuEditor").querySelectorAll(`[data-category="${CSS.escape(id)}"]`)].find(element => Number(element.dataset.itemIndex) === section.items.indexOf(item));
       if (!row) return item;
       const name = row.querySelector(".item-name").value.trim();
-      const updated = { ...item, name, description: row.querySelector(".item-description").value.trim() };
+      const updated = { ...item, name, hidden: row.querySelector(".item-hidden").checked, description: row.querySelector(".item-description").value.trim() };
       if (item.options) updated.options = item.options.map((option, optionIndex) => ({ ...option, name: `${name} (${option.label})`, price: Number(row.querySelector(`[data-option-index="${optionIndex}"]`).value) }));
       else updated.price = Number(row.querySelector(".item-price").value);
       return updated;
     }) };
     const updatedCombos = [...$("comboEditor").querySelectorAll(".combo-editor-row")].map(row => {
       const old = combos[Number(row.dataset.comboIndex)];
-      return { ...old, name: row.querySelector(".combo-name").value.trim(), price: Number(row.querySelector(".combo-price").value), value: Number(row.querySelector(".combo-value").value), image: row.querySelector(".combo-image").value.trim(), items: row.querySelector(".combo-items").value.split(/\r?\n/).map(item => item.trim()).filter(Boolean) };
+      return { ...old, name: row.querySelector(".combo-name").value.trim(), hidden: row.querySelector(".combo-hidden").checked, price: Number(row.querySelector(".combo-price").value), value: Number(row.querySelector(".combo-value").value), image: row.querySelector(".combo-image").value.trim(), items: row.querySelector(".combo-items").value.split(/\r?\n/).map(item => item.trim()).filter(Boolean) };
     });
     const result = await call("adminSaveMenuCatalog", { menu: changed, combos: updatedCombos }); menu = changed; combos = updatedCombos; renderMenuEditor(); message($("menuMessage"), `Saved to Firebase · ${result.categories} categories, ${result.items} items, ${result.combos} combos.`, "success");
   } catch (error) { message($("menuMessage"), friendlyError(error), "error"); }

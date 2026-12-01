@@ -817,11 +817,19 @@ let priorCustomerMobile = "";
 const mobileField = $("walkinMobile");
 const loyaltyHint = $("walkinLoyaltyHint");
 
+function normalizeStaffIndianMobile(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  if (/^[6-9]\d{9}$/.test(digits)) return `+91${digits}`;
+  if (/^91[6-9]\d{9}$/.test(digits)) return `+${digits}`;
+  return "";
+}
+
 async function lookupWalkinCustomer() {
   const rawMobile = mobileField.value.trim();
   const digits = rawMobile.replace(/\D/g, "");
-  const normalizedMobile = digits.length === 10 ? `+91${digits}` : digits.length === 12 && digits.startsWith("91") ? `+${digits}` : rawMobile;
-  if (!/^\+91[6-9]\d{9}$/.test(normalizedMobile)) {
+  const normalizedMobile = normalizeStaffIndianMobile(rawMobile);
+  if (!normalizedMobile) {
     if (digits.length >= 10) loyaltyHint.textContent = "Enter a valid Indian mobile number to look up the customer.";
     return null;
   }
@@ -830,8 +838,7 @@ async function lookupWalkinCustomer() {
   loyaltyHint.textContent = "Looking up customer account…";
   try {
     const result = await httpsCallable(functions, "staffLookupCustomer")({ mobile: normalizedMobile });
-    const currentDigits = mobileField.value.trim().replace(/\D/g, "");
-    const currentMobile = currentDigits.length === 10 ? `+91${currentDigits}` : currentDigits.length === 12 && currentDigits.startsWith("91") ? `+${currentDigits}` : "";
+    const currentMobile = normalizeStaffIndianMobile(mobileField.value);
     if (requestVersion !== customerLookupVersion || normalizedMobile !== currentMobile) return null;
     lastLookedUpMobile = normalizedMobile;
     lastLookupResult = result.data;

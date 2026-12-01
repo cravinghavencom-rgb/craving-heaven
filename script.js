@@ -2415,11 +2415,19 @@ function firstOrderWelcomeEligible() {
     try {
       const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "[]");
       if (!Array.isArray(saved)) return [];
+      const hiddenCustomerItems = new Set();
+      for (const section of Object.values(MENU_DATA)) {
+        for (const item of section.items || []) {
+          if (!section.hidden && !item.hidden) continue;
+          for (const option of item.options || [item]) hiddenCustomerItems.add(option.name);
+        }
+      }
+      for (const combo of COMBO_MENU_DATA) if (combo.hidden) hiddenCustomerItems.add(combo.name);
       return saved.flatMap(item => {
         const name = typeof item?.name === "string" ? item.name : "";
         const price = validCartPrices.get(name);
         const qty = Number(item?.qty);
-        if (price === undefined || Number(item?.price) !== price || !Number.isSafeInteger(qty) || qty < 1 || qty > 99) return [];
+        if (hiddenCustomerItems.has(name) || price === undefined || Number(item?.price) !== price || !Number.isSafeInteger(qty) || qty < 1 || qty > 99) return [];
         return [{ name, price, qty, isCombo: COMBO_MENU_DATA.some(combo => combo.name === name) }];
       });
     } catch {
@@ -2471,7 +2479,7 @@ function firstOrderWelcomeEligible() {
   }
 
   function renderNav() {
-    nav.innerHTML = Object.entries(MENU_DATA).map(([id, section]) => {
+    nav.innerHTML = Object.entries(MENU_DATA).filter(([, section]) => !section.hidden && section.items.some(item => !item.hidden)).map(([id, section]) => {
       const shortTitle = section.title
         .replace(/^CRAVING\s+/i, "")
         .replace(/^LOADED\s+/i, "")
@@ -2487,8 +2495,9 @@ function firstOrderWelcomeEligible() {
       burgers: "🍔", shawarma: "🌯", wraps: "🌯", bowls: "🥣", strips: "🍗",
       wings: "🍗", popcorn: "🍿", "signature-fries": "🍟", "french-fries": "🍟", extras: "🥣"
     };
-    sectionsRoot.innerHTML = Object.entries(MENU_DATA).map(([id, section]) => {
-      const cards = section.items.map(item => {
+    sectionsRoot.innerHTML = Object.entries(MENU_DATA).filter(([, section]) => !section.hidden && section.items.some(item => !item.hidden)).map(([id, section]) => {
+      const visibleItems = section.items.filter(item => !item.hidden);
+      const cards = visibleItems.map(item => {
         const inCart = item.options ? null : cartItem(item.name, Number(item.price));
         const image = item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" width="480" height="360" loading="lazy" onload="this.closest('.food-image').classList.remove('image-loading')" onerror="this.closest('.food-image').classList.remove('image-loading');this.closest('.food-image').classList.add('image-missing')">` : "";
         const description = String(item.description || "").trim();
@@ -2546,7 +2555,7 @@ function firstOrderWelcomeEligible() {
         <section class="menu-section" id="${esc(id)}">
           <div class="section-heading">
             <h2>${esc(section.title)}</h2>
-            <span class="menu-category-count">${section.items.length} ${section.items.length === 1 ? "item" : "items"}</span>
+          <span class="menu-category-count">${visibleItems.length} ${visibleItems.length === 1 ? "item" : "items"}</span>
           </div>
           <div class="menu-grid">${cards}</div>
         </section>`;
@@ -2599,7 +2608,7 @@ function firstOrderWelcomeEligible() {
 
   function renderComboMenu() {
     if (!comboMenuRoot) return;
-    comboMenuRoot.innerHTML = COMBO_MENU_DATA.map(combo => {
+    comboMenuRoot.innerHTML = COMBO_MENU_DATA.filter(combo => !combo.hidden).map(combo => {
       const comboPrice = Number(combo.price);
       const inCart = cartItem(combo.name, comboPrice);
       const comboImage = optimizedComboImageUrl(combo.image);
@@ -3196,8 +3205,9 @@ ${esc(offer.freeItem)}
  
   function renderHomeComboCard() {
     const root = document.getElementById("homeComboCard");
-    const combo = COMBO_MENU_DATA[0];
-    if (!root || !combo) return;
+    const combo = COMBO_MENU_DATA.find(item => !item.hidden);
+    if (!root) return;
+    if (!combo) { root.replaceChildren(); return; }
     const comboImage = optimizedComboImageUrl(combo.image).replace("craving-mega-platter-768.webp", "craving-mega-platter-676.webp");
     const price = Number(combo.price);
     const value = Number(combo.value);

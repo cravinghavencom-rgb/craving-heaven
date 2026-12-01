@@ -26,6 +26,12 @@
         ]
       },
       {
+        "source": "/admin.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }
+        ]
+      },
+      {
         "source": "**/*.@(js|css|webp|png|jpg|jpeg|svg|woff2)",
         "headers": [
           { "key": "Cache-Control", "value": "public, max-age=604800" }

@@ -533,6 +533,7 @@ function validateMenuCatalog(menu) {
     clean[id] = {
       title: section.title.trim().slice(0, 60),
       subtitle: String(section.subtitle || "").trim().slice(0, 120),
+      hidden: section.hidden === true,
       items: section.items.map(item => {
         const name = String(item?.name || "").trim();
         if (name.length < 2 || name.length > 100) throw new HttpsError("invalid-argument", "Menu item names must be between 2 and 100 characters.");
@@ -549,7 +550,7 @@ function validateMenuCatalog(menu) {
         if (image && (!image.startsWith("images/") || image.includes("..") || !/^images\/[\w./-]+\.(png|jpe?g|webp)$/i.test(image))) {
           throw new HttpsError("invalid-argument", `Use a website image path under images/ for ${name}, or leave it blank.`);
         }
-        const output = { name, image, description: String(item.description || `${name}.`).trim().slice(0, 180) };
+        const output = { name, image, hidden: item.hidden === true, description: String(item.description || `${name}.`).trim().slice(0, 180) };
         if (options) output.options = rows.map((row, index) => ({ name: row.name, label: options[index].label || row.name, price: row.price }));
         else output.price = rows[0].price;
         return output;
@@ -583,7 +584,7 @@ function validateComboCatalog(combos, menu) {
     if (image && (!image.startsWith("images/") || image.includes("..") || !/^images\/[\w./-]+\.(png|jpe?g|webp)$/i.test(image))) {
       throw new HttpsError("invalid-argument", `Use a website image path under images/ for ${name}, or leave it blank.`);
     }
-    return { name, price, value, image, items };
+    return { name, price, value, image, items, hidden: combo.hidden === true };
   });
 }
 
@@ -656,7 +657,8 @@ function validateRewardJourney(journey, menu, combos = COMBO_MENU_DATA) {
 }
 
 function normalizeIndianMobile(value) {
-  const digits = String(value || "").replace(/\D/g, "");
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
   if (/^[6-9]\d{9}$/.test(digits)) return `+91${digits}`;
   if (/^91[6-9]\d{9}$/.test(digits)) return `+${digits}`;
   return "";
@@ -702,7 +704,7 @@ function rewardCanBeUsedForOrder(ticket, context) {
   return true;
 }
 
-function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_MENU_DATA) {
+function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_MENU_DATA, allowHidden = false) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 50) {
     throw new HttpsError("invalid-argument", "Your cart is empty or has too many different items.");
   }
@@ -717,6 +719,16 @@ function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_ME
   const priceByName = buildPriceByName(menuData, comboData);
   const extraNames = new Set((menuData.extras?.items || []).map(item => item.name));
   const comboNames = new Set(comboData.map(combo => combo.name));
+  const hiddenNames = new Set();
+  if (!allowHidden) {
+    for (const section of Object.values(menuData || {})) {
+      for (const item of Array.isArray(section?.items) ? section.items : []) {
+        if (!section.hidden && !item.hidden) continue;
+        for (const option of Array.isArray(item.options) ? item.options : [item]) hiddenNames.add(option.name);
+      }
+    }
+    for (const combo of comboData || []) if (combo.hidden) hiddenNames.add(combo.name);
+  }
 
   for (const line of items) {
     const name = typeof line?.name === "string" ? line.name.trim() : "";
@@ -740,6 +752,7 @@ function validateAndPriceItems(items, menuData = MENU_DATA, comboData = COMBO_ME
     }
 
     const price = priceByName.get(name);
+    if (hiddenNames.has(name)) throw new HttpsError("failed-precondition", `“${name}” is no longer available on the customer menu. Remove it from your cart.`);
     if (!Number.isSafeInteger(price) || price <= 0) {
       throw new HttpsError("invalid-argument", `The menu item “${name}” is not available.`);
     }
@@ -2244,7 +2257,8 @@ exports.staffAddItemsToWalkInOrder = onCall({ region: REGION }, async request =>
   const additions = validateAndPriceItems(
     Array.isArray(request.data?.items) ? request.data.items.map(item => ({ name: item?.name, qty: item?.qty })) : [],
     config.menu,
-    config.combos
+    config.combos,
+    true
   );
   const orderRef = db.collection("orders").doc(orderId);
   const requestRef = db.collection("orderRequests").doc(`staff_add_${staffUid}_${requestId}`);
@@ -2325,7 +2339,7 @@ exports.createWalkInOrder = onCall({ region: REGION }, async request => {
   const businessConfig = await readBusinessConfig();
   const rewardConfig = businessConfig.rewards;
   const priceByName = buildPriceByName(businessConfig.menu, businessConfig.combos);
-  const { pricedItems, subtotal, eligibleSubtotal, regularPointSubtotal, comboPointSubtotal } = validateAndPriceItems(data.items, businessConfig.menu, businessConfig.combos);
+  const { pricedItems, subtotal, eligibleSubtotal, regularPointSubtotal, comboPointSubtotal } = validateAndPriceItems(data.items, businessConfig.menu, businessConfig.combos, true);
   let customerUid = null;
   if (mobile) {
     try {
